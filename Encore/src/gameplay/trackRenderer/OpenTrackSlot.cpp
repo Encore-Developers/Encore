@@ -139,36 +139,9 @@ void Encore::OpenTrackSlot::DrawSustainTail(double startTime, double endTime, Co
         DrawSegment(rightSeg, dimmed, 1, 1);
         DrawSegment(rightSeg, dimmed, 1, 1);
     }
-    // constexpr float segStep = 0.5f;
-    // for (float seg = startPos; seg < endPos; seg += segStep) {
-    //     if (seg >= track->GetNotePos3D(track->GetViewEndTime())) break;
-    //     if (seg < -3) continue;
-    //     float endFade = Clamp(Remap(seg+segStep, endPos - 2, endPos, 1, 0), 0, 1);
-    //     float endFadeFront = Clamp(Remap(seg, endPos - 2, endPos, 1, 0), 0, 1);
-    //     float laneWidth = width/widthMult;
-    //     float halfWidth = width/8;
-    //     float dist = (seg - startPos) - additiveTime;
-    //     float xEnd = std::sin((dist+segStep)/2) * laneWidth;
-    //     float xStart = std::sin((dist)/2) * laneWidth;
-    //     auto col = dimmed;
-    //     newSeg.front.l = { (xPos-halfWidth)+xStart, 0.3, seg };
-    //     newSeg.front.r = { (xPos+halfWidth)+xStart, 0.3, seg };
-    //
-    //     newSeg.back.l = { (xPos-halfWidth)+xEnd, 0.3, seg+segStep };
-    //     newSeg.back.r = { (xPos+halfWidth)+xEnd, 0.3, seg+segStep };
-    //     //fuck it we drawin it twice
-    //     DrawSegment(newSeg, col, endFadeFront, endFade);
-    //     DrawSegment(newSeg, col, endFadeFront, endFade);
-    //
-    //     newSeg.front.l = { (xPos-halfWidth)-xStart, 0.3, seg };
-    //     newSeg.front.r = { (xPos+halfWidth)-xStart, 0.3, seg };
-    //
-    //     newSeg.back.l = { (xPos-halfWidth)-xEnd, 0.3, seg+segStep };
-    //     newSeg.back.r = { (xPos+halfWidth)-xEnd, 0.3, seg+segStep };
-    //     DrawSegment(newSeg, col, endFadeFront, endFade);
-    //     DrawSegment(newSeg, col, endFadeFront, endFade);
-    //
-    // }
+    rlEnd();
+    rlSetBlendMode(RL_BLEND_ALPHA);
+    rlEnableDepthTest();
 }
 
 void Encore::OpenTrackSlot::DrawSmasher(bool held) {
