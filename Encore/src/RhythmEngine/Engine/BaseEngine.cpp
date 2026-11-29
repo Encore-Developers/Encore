@@ -594,10 +594,7 @@ Encore::RhythmEngine::TimePoint Encore::RhythmEngine::BaseEngine::LastNoteTime()
         auto lastNote = (chart->CurrentNoteIterators.at(Lane) - 1);
         if (lastNote < chart->at(Lane).begin())
             continue;
-        if (tp == 0) {
-            tp = lastNote->start;
-            continue;
-        }
+
         if (lastNote->start > tp) {
             if (lastNote->end == 0) {
                 tp = lastNote->start;
