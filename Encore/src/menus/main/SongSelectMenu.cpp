@@ -606,6 +606,7 @@ void SongSelectMenu::Draw() {
 
     GameMenu::DrawTopBarText();
     int AlbumX = Units::RightSide - Units::winpct(0.25f);
+    float fAlbumX = Units::RightSide - Units::winpct(0.25f);
     int AlbumY = Units::hpct(0.04f);
     int AlbumHeight = Units::winpct(0.25f);
     int AlbumOuter = Units::hinpct(0.01f);
@@ -668,7 +669,8 @@ void SongSelectMenu::Draw() {
             break;
 
         if (TheSongList.listMenuEntries[listMenuPos].type == eHeader) {
-            Rectangle entryRec{ songXPos - (songEntryHeight * 2), songYPos, Units::RightSide - Units::winpct(0.25f),
+
+            Rectangle entryRec{ Units::LeftSide - (songEntryHeight), songYPos, Units::winpct(0.75f) + (songEntryHeight),
                                 songEntryHeight };
             Color headerColor = AccentColor;
 
@@ -708,17 +710,19 @@ void SongSelectMenu::Draw() {
             songArtist.pos.y += songEntryHeight;
             songYPos += songEntryHeight;
         } else if (TheSongList.listMenuEntries[listMenuPos].type == eSubheader) {
-            Rectangle entryRec{ 0, songYPos, Units::RightSide - Units::winpct(0.25f),
+            Rectangle entryRec{ Units::LeftSide - (songEntryHeight * 0.75f), songYPos, Units::winpct(0.75) +  (songEntryHeight * 0.75f),
                                 songEntryHeight };
             Color headerColor = ColorBrightness(AccentColor, -0.5f);
+
+            headerColor = ColorContrast(headerColor, -0.25f);
             if (listMenuPos == curSongMenuPos) {
-                headerColor = ColorBrightness(AccentColor, -0.25f);
+                ASSET(mlSelBlade).Draw(entryRec, headerColor);
+            } else {
+                ASSET(mlBlade).Draw(entryRec, headerColor);
             }
-            headerColor = ColorAlpha(ColorContrast(headerColor, -0.25f), 0.5);
+
             songTitle.Col(WHITE);
             songArtist.Col(WHITE);
-
-            ASSET(AltBackground).Draw(entryRec, headerColor);
 
             // DrawRectangleRec(entryRec, headerColor);
             std::string headerText = TheSongList.listMenuEntries[listMenuPos].headerChar;
@@ -730,7 +734,7 @@ void SongSelectMenu::Draw() {
             songArtist.pos.y += songEntryHeight;
             songYPos += songEntryHeight;
         } else if (!TheSongList.listMenuEntries[listMenuPos].hiddenEntry) {
-            Rectangle entryRec{ songXPos - (songEntryHeight * 1.75f), songYPos, Units::RightSide - Units::winpct(0.25f),
+            Rectangle entryRec{ Units::LeftSide - (songEntryHeight * 0.75f), songYPos, Units::winpct(0.75) +  (songEntryHeight * 0.75f),
                                 songEntryHeight };
             bool isCurSong = TheSongList.curSong && (listMenuPos == curSongMenuPos);
             auto& entry = TheSongList.listMenuEntries[listMenuPos];
