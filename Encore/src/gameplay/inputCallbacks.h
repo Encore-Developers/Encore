@@ -18,7 +18,11 @@
 void keyCallback(SDL_KeyboardEvent* event);
 void gamepadStateCallback(Encore::ControllerEvent event);
 void SyncSDLWithAudio();
+void SendRepeatEvents();
 double SDLTimeToAudioTime(uint64_t ticks);
+
+void fuckMe(int size);
+
 
 extern double syncAudioTime;
 extern double inputSafeUpdateTime;

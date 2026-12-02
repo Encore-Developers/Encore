@@ -373,8 +373,10 @@ int TheGame::Run(int argc, char *argv[]) {
                 if (imGuiLoaded)
                     keyCallback((SDL_KeyboardEvent*)&event);
                 break;
-            case SDL_EVENT_GAMEPAD_ADDED:
+            case SDL_EVENT_GAMEPAD_ADDED: {
                 SDL_OpenGamepad(event.gdevice.which);
+                fuckMe(event.gdevice.which);
+            }
             case SDL_EVENT_GAMEPAD_REMOVED:
                 ProcessControllerEvent(TranslateSDLEvent(&event));
             case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
@@ -393,6 +395,8 @@ int TheGame::Run(int argc, char *argv[]) {
             }
             ProcessSDLEvent(event);
         }
+
+        SendRepeatEvents();
         TheArtLoader.Poll();
 
         if (GetRenderWidth() < minWidth) {

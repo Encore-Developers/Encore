@@ -85,31 +85,26 @@ void Instance::Input(ControllerEvent event) {
     if (options[selectedIndex]->Input(event)) {
         return;
     }
-    if (event.action == Action::RELEASE) {
-        if (event.channel == InputChannel::STRUM_DOWN
-            || event.channel == InputChannel::STRUM_UP
-            || event.channel == InputChannel::INPUT_LEFT
-            || event.channel == InputChannel::INPUT_RIGHT) {
-            DPadHeld = { 0, 0 };
-        }
+    if ((event.channel == InputChannel::STRUM_UP && event.action == Action::REPEAT
+         && selectedIndex == 0)
+        || (event.channel == InputChannel::STRUM_DOWN && event.action == Action::REPEAT
+            && selectedIndex == options.size() - 1)) {
         return;
     }
-    double time = event.timestamp != DBL_MAX ? GetTime() : DBL_MAX;
+    if (event.action == Action::RELEASE) {
+        return;
+    }
     switch (event.channel) {
     case InputChannel::STRUM_DOWN:
-        DPadHeld = { 1, time };
         Select(1);
         break;
     case InputChannel::STRUM_UP:
-        DPadHeld = { -1, time };
         Select(-1);
         break;
     case InputChannel::INPUT_LEFT:
-        DPadHeld = { -2, time };
         Select(-4);
         break;
     case InputChannel::INPUT_RIGHT:
-        DPadHeld = { 2, time };
         Select(4);
         break;
     case InputChannel::LANE_2:
@@ -119,25 +114,12 @@ void Instance::Input(ControllerEvent event) {
                 option->Input(event);
             }
         }
-        DPadHeld = { 0, 0 };
     default:
         return;
     }
     lastInteractionWasMouse = false;
 }
 void Instance::Draw() {
-    if (DPadHeld.first != 0 && DPadHeld.second + REPEAT_THRESHOLD < GetTime()) {
-        if (LastRepeatTime + REPEAT_WAIT < GetTime()) {
-            switch (DPadHeld.first) {
-            case (2): Select(4); break;
-            case (1): Select(1); break;
-            case (0):
-            case (-1): Select(-1); break;
-            case (-2): Select(-4); break;
-            }
-            LastRepeatTime = GetTime();
-        }
-    }
     int itemHeight = ItemHeight();
     int itemEffectiveHeight = itemHeight + itemSpacing;
 
@@ -263,7 +245,6 @@ void Instance::Reset() {
     options.clear();
     selectedIndex = 0;
     scroll = 0;
-    DPadHeld = { 0, 0 };
     selectingRange = false;
     lastInteractionWasMouse = false;
 }

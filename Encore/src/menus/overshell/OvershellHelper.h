@@ -74,7 +74,7 @@ namespace encOS {
         }
 
         void ControllerInput(Encore::ControllerEvent event) {
-            if (event.action != Encore::Action::PRESS) {
+            if (event.action == Encore::Action::RELEASE) {
                 return;
             }
 

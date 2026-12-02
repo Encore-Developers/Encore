@@ -40,9 +40,6 @@ float EaseInOutQuad(float t) {
 
 SortType currentSortValue = SortType::Title;
 Color AccentColor = { 255, 0, 255, 255 };
-//  2 is jump up, 1 is up, 0 is neutral, -1 is down, -2 is jump down
-std::pair<int, double> DPadHeld { 0 , 0 };
-double LastRepeatTime = 0;
 
 SongSelectMenu::~SongSelectMenu() {
     Unload();
@@ -111,7 +108,6 @@ void SongSelectMenu::ScrollSongSelect(int val) {
 }
 void SongSelectMenu::OpenContextMenu() {
     menu.Reset();
-    DPadHeld = { 0 , 0 };
 
     menu.CreateOption<SimpleMenu::FuncOption>(LOCALIZE("songSelect.sort"), [this]() {
         OpenSortMenu();
@@ -139,7 +135,6 @@ void SongSelectMenu::OpenContextMenu() {
 }
 void SongSelectMenu::OpenSortMenu() {
     menu.Reset();
-    DPadHeld = { 0 , 0 };
 
     for (int i = (int)SortType::EnumStart; i <= (int)SortType::EnumEnd-1; i++) {
         if ((int)currentSortValue == i) {
@@ -158,7 +153,6 @@ void SongSelectMenu::OpenSortMenu() {
 }
 void SongSelectMenu::OpenSectionMenu() {
     menu.Reset();
-    DPadHeld = { 0 , 0 };
     for (int i = 0; i < TheSongList.listMenuEntries.size(); i++) {
         auto& entry = TheSongList.listMenuEntries[i];
         if (entry.type == eHeader) {
@@ -298,7 +292,6 @@ void SongSelectMenu::Load() {
         if (slot != -1) {
             if (!ThePlayerManager.ActivePlayers[slot] || ThePlayerManager.ActivePlayers[slot]->bindingType != DRUMS) {
                 menuReleaseConfirm = true;
-                DPadHeld = {0,0};
                 Encore::ControllerEvent ev;
                 ev.action = Encore::Action::PRESS;
                 ev.channel = Encore::InputChannel::STRUM_DOWN;
@@ -328,11 +321,9 @@ void SongSelectMenu::Load() {
         INPUT_LEFT,
         "PgUp",
         {
-            if (_action != Encore::Action::PRESS){
-                DPadHeld = {0,0};
+            if (_action == Encore::Action::RELEASE){
                 return;
             }
-            DPadHeld = {2,GetTime()};
             ScrollSongSelect(5);
         },
         false
@@ -342,11 +333,9 @@ void SongSelectMenu::Load() {
         INPUT_RIGHT,
         "PgDn",
         {
-            if (_action != Encore::Action::PRESS) {
-                DPadHeld = {0,0};
+            if (_action == Encore::Action::RELEASE) {
                 return;
             }
-            DPadHeld = {-2,GetTime()};
             ScrollSongSelect(-5);
         },
         false
@@ -356,14 +345,12 @@ void SongSelectMenu::Load() {
         STRUM_UP,
         "Up",
         {
-            if (_action != Encore::Action::PRESS) {
-                DPadHeld = {0,0};
+            if (_action == Encore::Action::RELEASE) {
                 return;
             }
             if (ControllerOrangeHeld.at(slot)) {
                 ScrollUpHeader();
             } else {
-                DPadHeld = {1,GetTime()};
                 ScrollSongSelect(1);
             }
         },
@@ -374,14 +361,12 @@ void SongSelectMenu::Load() {
         STRUM_DOWN,
         "Down",
         {
-            if (_action != Encore::Action::PRESS) {
-                DPadHeld = {0,0};
+            if (_action == Encore::Action::RELEASE) {
                 return;
             }
             if (ControllerOrangeHeld.at(slot)) {
                 ScrollDownHeader();
             } else {
-                DPadHeld = {-1,GetTime()};
                 ScrollSongSelect(-1);
             }
         },
@@ -561,18 +546,6 @@ void SongSelectMenu::Draw() {
         // Update song select offset based on mouse wheel
         ScrollSongSelect(mouseWheel.y);
     }
-    if (DPadHeld.first != 0 && DPadHeld.second + REPEAT_THRESHOLD < GetTime()) {
-        if (LastRepeatTime + REPEAT_WAIT < GetTime()) {
-            switch (DPadHeld.first) {
-            case (2): ScrollSongSelect(5); break;
-            case (1): ScrollSongSelect(1); break;
-            case (0):
-            case (-1): ScrollSongSelect(-1); break;
-            case (-2): ScrollSongSelect(-5); break;
-            }
-            LastRepeatTime = GetTime();
-        }
-    }
 
     curTime = GetTime();
     // -5 -4 -3 -2 -1 0 1 2 3 4 5 6
@@ -695,16 +668,20 @@ void SongSelectMenu::Draw() {
             break;
 
         if (TheSongList.listMenuEntries[listMenuPos].type == eHeader) {
-            Rectangle entryRec{ 0, songYPos, Units::RightSide - Units::winpct(0.25f),
+            Rectangle entryRec{ songXPos - (songEntryHeight * 2), songYPos, Units::RightSide - Units::winpct(0.25f),
                                 songEntryHeight };
-            Color headerColor = ColorBrightness(AccentColor, -0.5f);
+            Color headerColor = AccentColor;
+
             if (listMenuPos == curSongMenuPos) {
-                headerColor = ColorBrightness(AccentColor, -0.25f);
+                headerColor = ColorBrightness(AccentColor, -0.25);
+                ASSET(mlSelBlade).Draw(entryRec, headerColor);
+            } else {
+                ASSET(mlBlade).Draw(entryRec, headerColor);
             }
             songTitle.Col(WHITE);
             songArtist.Col(WHITE);
 
-            ASSET(AltBackground).Draw(entryRec, headerColor);
+
 
             // DrawRectangleRec(entryRec, headerColor);
             std::string headerText;
@@ -753,7 +730,7 @@ void SongSelectMenu::Draw() {
             songArtist.pos.y += songEntryHeight;
             songYPos += songEntryHeight;
         } else if (!TheSongList.listMenuEntries[listMenuPos].hiddenEntry) {
-            Rectangle entryRec{ 0, songYPos, Units::RightSide - Units::winpct(0.25f),
+            Rectangle entryRec{ songXPos - (songEntryHeight * 1.75f), songYPos, Units::RightSide - Units::winpct(0.25f),
                                 songEntryHeight };
             bool isCurSong = TheSongList.curSong && (listMenuPos == curSongMenuPos);
             auto& entry = TheSongList.listMenuEntries[listMenuPos];
@@ -764,11 +741,16 @@ void SongSelectMenu::Draw() {
             }
             if (isCurSong) {
                 auto timer = Clamp(curTime - selectionTime, 0, 0.15);
+                ASSET(mlSelBlade).Draw(entryRec, WHITE);
+                ASSET(mlHiBlade).Draw(entryRec, ColorAlpha(WHITE,
+                                    Remap(timer, 0, 0.15, 1, 0)));
                 background =
                     ColorBrightness(AccentColor,
                                     Remap(timer, 0, 0.15, 0.1, -0.2));
+
+            } else {
+                ASSET(mlBlade).Draw(entryRec, WHITE);
             }
-            ASSET(AltBackground).Draw(entryRec, background);
 
             if (currentSortValue != SortType::Source) {
                 auto sourceTex = TheSourceIcons[songi->source]->GetTexture();
