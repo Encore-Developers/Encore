@@ -142,7 +142,7 @@ void resultsMenu::Load() {
         TheMenuManager.CreateAndSwitchMenu<ChartLoadingMenu>(curSong);
     })
       NEWBUTTONACTION2(buttReg, STRUM_UP, "sectionsup", {
-        if (_action != Encore::Action::PRESS) return;
+        if (_action == Encore::Action::RELEASE) return;
         switch (resultsState.at(slot)) {
         case (HISTOGRAM):
         case (GENERAL): {
@@ -157,7 +157,7 @@ void resultsMenu::Load() {
         }
     }, false)
     NEWBUTTONACTION2(buttReg, STRUM_DOWN, "sectionsdown", {
-        if (_action != Encore::Action::PRESS) return;
+        if (_action == Encore::Action::RELEASE) return;
         switch (resultsState.at(slot)) {
         case (HISTOGRAM):
         case (GENERAL): {

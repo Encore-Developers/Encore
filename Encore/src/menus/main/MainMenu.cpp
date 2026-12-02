@@ -126,12 +126,12 @@ void MainMenu::Load() {
     })
     logoInt = ChooseRandomLogo();
     NEWBUTTONACTION2(buttReg, STRUM_UP, "generic.confirm", {
-        if (_action != Encore::Action::PRESS) return;
+        if (_action == Encore::Action::RELEASE) return;
         ControllerSelected -= 1;
         if (ControllerSelected < 0) ControllerSelected = 0;
     }, false)
     NEWBUTTONACTION2(buttReg, STRUM_DOWN, "generic.confirm", {
-        if (_action != Encore::Action::PRESS) return;
+        if (_action == Encore::Action::RELEASE) return;
         ControllerSelected += 1;
         if (ControllerSelected > 2) ControllerSelected = 2;
     }, false)
