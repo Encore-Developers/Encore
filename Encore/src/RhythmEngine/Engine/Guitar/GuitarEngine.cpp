@@ -169,10 +169,9 @@ void Encore::RhythmEngine::GuitarEngine::GuitarHitNote(bool strumInput) {
 }
 
 void Encore::RhythmEngine::GuitarEngine::Overhit() {
-    for (auto &sustain : ActiveSustains) {
-        DropSustain(EngineTime, sustain);
+    while (!ActiveSustains.empty()) {
+        DropSustain(EngineTime, *ActiveSustains.begin());
     }
-    // TODO: drop all sustains
     ExtendedSustainActive = false;
     BaseEngine::Overhit(0);
 }
