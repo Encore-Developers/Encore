@@ -278,6 +278,9 @@ void TextureAsset::Finalize() {
         GenTextureMipmaps(&tex);
         SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
     }
+    if (clamp) {
+        SetTextureWrap(tex, TEXTURE_WRAP_CLAMP);
+    }
     UnloadImage(image);
     state = LOADED;
 }

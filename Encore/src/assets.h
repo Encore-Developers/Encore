@@ -223,6 +223,7 @@ class TextureAsset : public FileAsset {
     virtual void Load();
     virtual void Finalize();
     bool filter;
+    bool clamp;
 
 public:
     int width = 0;
@@ -230,10 +231,12 @@ public:
     void Draw(Rectangle dest, Color tint) {
         DrawTexturePro(Fetch(), {0,0,float(tex.width), float(tex.height)}, dest, {0}, 0, tint);
     };
-    TextureAsset(const std::string &id, bool filter)
+    TextureAsset(const std::string &id, bool filter, bool clamp = false)
         : FileAsset(id) {
         this->filter = filter;
+        this->clamp = clamp;
     }
+
 
     TextureAsset() {
     }
@@ -336,6 +339,7 @@ public:
 #define NEWFONTASSET_KEEPRAW(varname, path, size) FontAsset varname = FontAsset(path, size, true)
 #define NEWTEXASSET(varname, path) TextureAsset varname = TextureAsset(path, true)
 #define NEWTEXASSET_NOFILTER(varname, path) TextureAsset varname = TextureAsset(path, false)
+#define NEWTEXASSET_CLAMP(varname, path) TextureAsset varname = TextureAsset(path, false, true)
 // Have to use variadic macros here because the preprocessor can't understand that the
 // commas in the initializer list are not parameter seperators
 #define NEWSHADERASSET(varname, ...) ShaderAsset varname = ShaderAsset(__VA_ARGS__, {})
@@ -420,6 +424,10 @@ public:
     NEWTEXASSET(encorePrideLogo, "encore-pride.png");
     NEWTEXASSET(bgLoadingScreen, "bg.png");
     Texture2D songBackground;
+
+    NEWTEXASSET_CLAMP(mlBlade, "gameplay/ui/song_select/blade.png");
+    NEWTEXASSET_CLAMP(mlSelBlade, "gameplay/ui/song_select/selblade.png");
+    NEWTEXASSET_CLAMP(mlHiBlade, "gameplay/ui/song_select/selbladehi.png");
 
     // Used as a default background for the menu
 #define FONT_SMALL 64
