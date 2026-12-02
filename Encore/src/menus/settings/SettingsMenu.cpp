@@ -135,13 +135,13 @@ void SettingsMenu::ControllerInputCallback(Encore::ControllerEvent event) {
 void SettingsMenu::Load() {
     buttReg.buttMap.clear();
     NEWBUTTONACTION2(buttReg, STRUM_UP, "UP", {
-        if (_action != Encore::Action::PRESS) return;
+        if (_action == Encore::Action::RELEASE) return;
         selectedIndex -= 1;
         if (selectedIndex < 0) selectedIndex = 0;
         if (selectedIndex >= menuItems.size()) selectedIndex = menuItems.size() - 1;
     }, false)
     NEWBUTTONACTION2(buttReg, STRUM_DOWN, "DOWN", {
-        if (_action != Encore::Action::PRESS) return;
+        if (_action == Encore::Action::RELEASE) return;
         selectedIndex += 1;
         if (selectedIndex < 0) selectedIndex = 0;
         if (selectedIndex >= menuItems.size()) selectedIndex = menuItems.size() - 1;

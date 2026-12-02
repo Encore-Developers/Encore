@@ -73,11 +73,11 @@ void SettingsAudioVideo::ControllerInputCallback(ControllerEvent event) {
 void SettingsAudioVideo::Load() {
     buttReg.buttMap.clear();
     NEWBUTTONACTION2(buttReg, STRUM_UP, "UP", {
-        if (_action != Encore::Action::PRESS) return;
+        if (_action == Encore::Action::RELEASE) return;
         settings.IncrementSelected(true);
     }, false)
     NEWBUTTONACTION2(buttReg, STRUM_DOWN, "DOWN", {
-        if (_action != Encore::Action::PRESS) return;
+        if (_action == Encore::Action::RELEASE) return;
         settings.IncrementSelected(false);
     }, false)
     NEWBUTTONACTION2(buttReg, LANE_1, "generic.select", {
@@ -94,11 +94,11 @@ void SettingsAudioVideo::Load() {
         TheMenuManager.CreateAndSwitchMenu<SettingsMenu>();
     })
     NEWBUTTONACTION2(buttReg, INPUT_LEFT, "Lower", {
-        if (_action != Encore::Action::PRESS) return;
+        if (_action == Encore::Action::RELEASE) return;
         settings.Action(true);
     }, false)
     NEWBUTTONACTION2(buttReg, INPUT_RIGHT, "Raise", {
-        if (_action != Encore::Action::PRESS) return;
+        if (_action == Encore::Action::RELEASE) return;
         settings.Action(false);
     }, false)
 

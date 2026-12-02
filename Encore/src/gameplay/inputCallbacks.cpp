@@ -26,13 +26,13 @@
 
 using namespace std::chrono_literals;
 
-void keyCallback(SDL_KeyboardEvent* event) {
+void keyCallback(SDL_KeyboardEvent *event) {
     // Encore::EncoreLog(LOG_DEBUG, TextFormat("Keyboard key %01i inputted on menu %s",
     // key, ToString(TheMenuManager.currentScreen)) );
 
-
     if (event->down) {
-        if (event->key == SDLK_F11 || (event->key == SDLK_RETURN && event->mod & SDL_KMOD_ALT)) {
+        if (event->key == SDLK_F11
+            || (event->key == SDLK_RETURN && event->mod & SDL_KMOD_ALT)) {
             TheGameSettings.Fullscreen = !TheGameSettings.Fullscreen;
             TheGameSettings.UpdateFullscreen();
             return;
@@ -48,14 +48,14 @@ void keyCallback(SDL_KeyboardEvent* event) {
         return;
     }
 
-    if (OvershellMenu* menu = dynamic_cast<OvershellMenu *>(TheMenuManager.ActiveMenu.get())) {
+    if (OvershellMenu *menu =
+            dynamic_cast<OvershellMenu *>(TheMenuManager.ActiveMenu.get())) {
         if (OvershellKeyboardInputCallback(menu, event)) {
             return;
         }
     }
     TheMenuManager.ActiveMenu->KeyboardInputCallback(event);
 }
-
 
 void gamepadStateCallback(Encore::ControllerEvent event) {
     // this is a noop for now TODO remove
@@ -67,7 +67,8 @@ uint64_t syncSDLTicks;
 double lastTranslatedTime = 0;
 
 bool wantsCharacterInput;
-std::vector<std::pair<double,double>> gpHeldTime;
+
+std::vector<gpDPadTimes> gpHeldTime;
 
 void SyncSDLWithAudio() {
     if (TheAudioManager.loadedStreams.empty()) {
@@ -86,19 +87,19 @@ double SDLTimeToAudioTime(uint64_t ticks) {
     return lastTranslatedTime;
 }
 void fuckMe(int size) {
-    gpHeldTime.resize(size + 2, {-1,-1});
+    gpHeldTime.resize(size + 2, {{-1,-1}, {-1,-1}});
 }
 
 // highkey only for up/down press
 
+#define EVENTDIR(dir) outevent.channel == Encore::InputChannel::dir
 
-std::unordered_map<SDL_JoystickID, std::pair<bool, bool>> ControllerTriggerState;
+std::unordered_map<SDL_JoystickID, std::pair<bool, bool> > ControllerTriggerState;
+using namespace Encore;
+ControllerEvent TranslateSDLEvent(SDL_Event *event) {
+    ControllerEvent outevent = {};
 
-Encore::ControllerEvent TranslateSDLEvent(SDL_Event *event) {
-    Encore::ControllerEvent outevent = {};
-
-
-    Player* player = ThePlayerManager.GetPlayerForJoystick(event->gbutton.which);
+    Player *player = ThePlayerManager.GetPlayerForJoystick(event->gbutton.which);
     ControllerBindingType bindingType = GUITAR;
     if (player) {
         bindingType = player->bindingType;
@@ -107,64 +108,77 @@ Encore::ControllerEvent TranslateSDLEvent(SDL_Event *event) {
         bindingType = GUITAR;
     }
     if (event->type == SDL_EVENT_GAMEPAD_REMOVED) {
-        outevent.channel = Encore::InputChannel::DISCONNECT;
+        outevent.channel = InputChannel::DISCONNECT;
         outevent.timestamp = SDLTimeToAudioTime(event->gbutton.timestamp);
         outevent.slot = event->gdevice.which;
     }
 
-    if (event->type == SDL_EVENT_GAMEPAD_BUTTON_UP || event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
-        outevent.channel = Encore::InputChannel::INVALID;
+    if (event->type == SDL_EVENT_GAMEPAD_BUTTON_UP
+        || event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+        outevent.channel = InputChannel::INVALID;
         outevent.timestamp = SDLTimeToAudioTime(event->gbutton.timestamp);
 
         if (event->type == SDL_EVENT_GAMEPAD_BUTTON_UP)
-            outevent.action = Encore::Action::RELEASE;
+            outevent.action = Action::RELEASE;
         else if (event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN)
-            outevent.action = Encore::Action::PRESS;
+            outevent.action = Action::PRESS;
         // Generic inputs
         switch (event->gbutton.button) {
-        case(SDL_GAMEPAD_BUTTON_DPAD_UP):
-            outevent.channel = Encore::InputChannel::STRUM_UP;
+        case (SDL_GAMEPAD_BUTTON_DPAD_UP):
+            outevent.channel = InputChannel::STRUM_UP;
             break;
-        case(SDL_GAMEPAD_BUTTON_DPAD_DOWN):
-            outevent.channel = Encore::InputChannel::STRUM_DOWN;
+        case (SDL_GAMEPAD_BUTTON_DPAD_DOWN):
+            outevent.channel = InputChannel::STRUM_DOWN;
             break;
-        case(SDL_GAMEPAD_BUTTON_DPAD_RIGHT):
-            outevent.channel = Encore::InputChannel::INPUT_RIGHT;
+        case (SDL_GAMEPAD_BUTTON_DPAD_RIGHT):
+            outevent.channel = InputChannel::INPUT_RIGHT;
             break;
-        case(SDL_GAMEPAD_BUTTON_DPAD_LEFT):
-            outevent.channel = Encore::InputChannel::INPUT_LEFT;
+        case (SDL_GAMEPAD_BUTTON_DPAD_LEFT):
+            outevent.channel = InputChannel::INPUT_LEFT;
             break;
-        case(SDL_GAMEPAD_BUTTON_START):
-            outevent.channel = Encore::InputChannel::PAUSE;
+        case (SDL_GAMEPAD_BUTTON_START):
+            outevent.channel = InputChannel::PAUSE;
             break;
-        case(SDL_GAMEPAD_BUTTON_BACK):
-            outevent.channel = Encore::InputChannel::OVERDRIVE;
+        case (SDL_GAMEPAD_BUTTON_BACK):
+            outevent.channel = InputChannel::OVERDRIVE;
             break;
         }
-        if ((outevent.channel == Encore::InputChannel::STRUM_UP || outevent.channel == Encore::InputChannel::STRUM_DOWN)
-            && outevent.action == Encore::Action::PRESS) {
-            gpHeldTime.at(event->gbutton.which) = {SDLTimeToAudioTime(event->gbutton.timestamp), SDLTimeToAudioTime(event->gbutton.timestamp)};
-        }
-        if ((outevent.channel == Encore::InputChannel::STRUM_UP || outevent.channel == Encore::InputChannel::STRUM_DOWN)
-            && outevent.action == Encore::Action::RELEASE) {
-            gpHeldTime.at(event->gbutton.which) = {-1, -1};
+
+        if (outevent.action == Action::PRESS) {
+            double val = GetTime();
+            if (EVENTDIR(STRUM_UP) || EVENTDIR(STRUM_DOWN)) {
+                gpHeldTime.at(event->gbutton.which).first = { val, val };
             }
+            if (EVENTDIR(INPUT_LEFT) || EVENTDIR(INPUT_RIGHT)) {
+                gpHeldTime.at(event->gbutton.which).second = { val, val };
+            }
+        }
+        if (outevent.action == Action::RELEASE) {
+            double val = -1;
+            if (EVENTDIR(STRUM_UP) || EVENTDIR(STRUM_DOWN)) {
+                gpHeldTime.at(event->gbutton.which).first = { val, val };
+            }
+            if (EVENTDIR(INPUT_LEFT) || EVENTDIR(INPUT_RIGHT)) {
+                gpHeldTime.at(event->gbutton.which).second = { val, val };
+            }
+        }
+
         switch (bindingType) {
         case GUITAR: {
             switch (event->gbutton.button) {
-            case(SDL_GAMEPAD_BUTTON_SOUTH):
+            case (SDL_GAMEPAD_BUTTON_SOUTH):
                 outevent.channel = Encore::InputChannel::LANE_1;
                 break;
-            case(SDL_GAMEPAD_BUTTON_EAST):
+            case (SDL_GAMEPAD_BUTTON_EAST):
                 outevent.channel = Encore::InputChannel::LANE_2;
                 break;
-            case(SDL_GAMEPAD_BUTTON_NORTH):
+            case (SDL_GAMEPAD_BUTTON_NORTH):
                 outevent.channel = Encore::InputChannel::LANE_3;
                 break;
-            case(SDL_GAMEPAD_BUTTON_WEST):
+            case (SDL_GAMEPAD_BUTTON_WEST):
                 outevent.channel = Encore::InputChannel::LANE_4;
                 break;
-            case(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER):
+            case (SDL_GAMEPAD_BUTTON_LEFT_SHOULDER):
                 outevent.channel = Encore::InputChannel::LANE_5;
                 break;
             }
@@ -172,19 +186,19 @@ Encore::ControllerEvent TranslateSDLEvent(SDL_Event *event) {
         }
         case GUITAR_GHPS3: {
             switch (event->gbutton.button) {
-            case(SDL_GAMEPAD_BUTTON_SOUTH):
+            case (SDL_GAMEPAD_BUTTON_SOUTH):
                 outevent.channel = Encore::InputChannel::LANE_1;
                 break;
-            case(SDL_GAMEPAD_BUTTON_EAST):
+            case (SDL_GAMEPAD_BUTTON_EAST):
                 outevent.channel = Encore::InputChannel::LANE_2;
                 break;
-            case(SDL_GAMEPAD_BUTTON_NORTH):
+            case (SDL_GAMEPAD_BUTTON_NORTH):
                 outevent.channel = Encore::InputChannel::LANE_4;
                 break;
-            case(SDL_GAMEPAD_BUTTON_WEST):
+            case (SDL_GAMEPAD_BUTTON_WEST):
                 outevent.channel = Encore::InputChannel::LANE_3;
                 break;
-            case(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER):
+            case (SDL_GAMEPAD_BUTTON_LEFT_SHOULDER):
                 outevent.channel = Encore::InputChannel::LANE_5;
                 break;
             }
@@ -192,19 +206,19 @@ Encore::ControllerEvent TranslateSDLEvent(SDL_Event *event) {
         }
         case DRUMS: {
             switch (event->gbutton.button) {
-            case(SDL_GAMEPAD_BUTTON_SOUTH):
+            case (SDL_GAMEPAD_BUTTON_SOUTH):
                 outevent.channel = Encore::InputChannel::LANE_5;
                 break;
-            case(SDL_GAMEPAD_BUTTON_EAST):
+            case (SDL_GAMEPAD_BUTTON_EAST):
                 outevent.channel = Encore::InputChannel::LANE_2;
                 break;
-            case(SDL_GAMEPAD_BUTTON_NORTH):
+            case (SDL_GAMEPAD_BUTTON_NORTH):
                 outevent.channel = Encore::InputChannel::LANE_3;
                 break;
-            case(SDL_GAMEPAD_BUTTON_WEST):
+            case (SDL_GAMEPAD_BUTTON_WEST):
                 outevent.channel = Encore::InputChannel::LANE_4;
                 break;
-            case(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER):
+            case (SDL_GAMEPAD_BUTTON_LEFT_SHOULDER):
                 outevent.channel = Encore::InputChannel::LANE_1;
                 break;
             }
@@ -223,8 +237,7 @@ Encore::ControllerEvent TranslateSDLEvent(SDL_Event *event) {
                     outevent.channel = Encore::InputChannel::LANE_3;
                     break;
                 }
-            }
-            else {
+            } else {
                 switch (event->gbutton.button) {
                 case (SDL_GAMEPAD_BUTTON_DPAD_LEFT):
                     outevent.channel = Encore::InputChannel::LANE_1;
@@ -251,37 +264,39 @@ Encore::ControllerEvent TranslateSDLEvent(SDL_Event *event) {
         }
         }
 
-
-
         outevent.slot = event->gdevice.which;
     }
     if (event->type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
         outevent.timestamp = SDLTimeToAudioTime(event->jaxis.timestamp);
         if (event->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHTX) {
             outevent.channel = Encore::InputChannel::WHAMMY;
-            outevent.axis = int(((float(event->gaxis.value) + 32768.0f) / 65535.0f) * 255.0f);
+            outevent.axis =
+                int(((float(event->gaxis.value) + 32768.0f) / 65535.0f) * 255.0f);
             if (bindingType == GUITAR_GHPS3) {
                 outevent.axis = int(((float(event->gaxis.value)) / 32768.0f) * 255.0f);
             }
             outevent.slot = event->gdevice.which;
         }
-        if (bindingType == PAD && player->Part->archetype != Encore::RhythmEngine::ArchetypePad) {
-            if (ControllerTriggerState.find(event->gaxis.which) == ControllerTriggerState.end()) {
-                ControllerTriggerState.insert({event->gaxis.axis, {false, false}});
+        if (bindingType == PAD
+            && player->Part->archetype != Encore::RhythmEngine::ArchetypePad) {
+            if (ControllerTriggerState.find(event->gaxis.which)
+                == ControllerTriggerState.end()) {
+                ControllerTriggerState.insert({ event->gaxis.axis, { false, false } });
             }
             if (event->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER) {
-                if (event->gaxis.value > SDL_JOYSTICK_AXIS_MAX / 2 && !ControllerTriggerState[event->gaxis.which].first) {
+                if (event->gaxis.value > SDL_JOYSTICK_AXIS_MAX / 2
+                    && !ControllerTriggerState[event->gaxis.which].first) {
                     ControllerTriggerState[event->gaxis.which].first = true;
                     outevent.channel = Encore::InputChannel::LANE_1;
                     outevent.action = Encore::Action::PRESS;
-                } else if (ControllerTriggerState[event->gaxis.which].first){
+                } else if (ControllerTriggerState[event->gaxis.which].first) {
                     ControllerTriggerState[event->gaxis.which].first = false;
                     outevent.channel = Encore::InputChannel::LANE_1;
                     outevent.action = Encore::Action::RELEASE;
                 }
-            }
-            else if (event->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
-                if (event->gaxis.value > SDL_JOYSTICK_AXIS_MAX / 2 && !ControllerTriggerState[event->gaxis.which].second) {
+            } else if (event->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
+                if (event->gaxis.value > SDL_JOYSTICK_AXIS_MAX / 2
+                    && !ControllerTriggerState[event->gaxis.which].second) {
                     ControllerTriggerState[event->gaxis.which].second = true;
                     outevent.channel = Encore::InputChannel::LANE_4;
                     outevent.action = Encore::Action::PRESS;
@@ -298,29 +313,48 @@ Encore::ControllerEvent TranslateSDLEvent(SDL_Event *event) {
     return outevent;
 }
 
+#define CHECK_BUTTON(sdlButton, icButton)                                                \
+    if (SDL_GetGamepadButton(gp, sdlButton)) {                                           \
+        event.channel = Encore::InputChannel::icButton;                                  \
+    }
+
+bool GetChannelFromHTime(SDL_Gamepad* gp, SDL_JoystickID gpid, hTime& ht, double time, int which) {
+
+    if (ht.start < 0)
+        return false;
+    if (ht.start + 0.3 > time)
+        return false;
+    bool repeatMore = time - ht.start > 2;
+    float repeatTime = repeatMore ? 0.025 : 0.05;
+    if (ht.repeat + repeatTime > time)
+        return false;
+    ControllerEvent event;
+    ht.repeat = time;
+    event.timestamp = time;
+    event.action = Action::REPEAT;
+    event.slot = gpid;
+    if (which == 0) {
+        CHECK_BUTTON(SDL_GAMEPAD_BUTTON_DPAD_UP, STRUM_UP)
+        else CHECK_BUTTON(SDL_GAMEPAD_BUTTON_DPAD_DOWN, STRUM_DOWN)
+    } else if (which == 1) {
+        CHECK_BUTTON(SDL_GAMEPAD_BUTTON_DPAD_LEFT, INPUT_LEFT)
+        else CHECK_BUTTON(SDL_GAMEPAD_BUTTON_DPAD_RIGHT, INPUT_RIGHT)
+    }
+
+    ProcessControllerEvent(event);
+    return true;
+}
+
 void SendRepeatEvents() {
     int gpCount = 0;
     auto gamepads = SDL_GetGamepads(&gpCount);
-    double time = SDLTimeToAudioTime(SDL_GetTicksNS());
+    double time = GetTime();
     for (auto g = 0; g < gpCount; g++) {
         auto gpid = gamepads[g];
         auto gp = SDL_GetGamepadFromID(gpid);
-        if (gpHeldTime.at(gpid).first < 0) continue;
-        if (gpHeldTime.at(gpid).first + 0.3 < time) {
-            if (gpHeldTime.at(gpid).second + 0.05 > time) continue;
-            Encore::ControllerEvent event;
-            gpHeldTime.at(gpid).second = time;
-            event.timestamp = time;
-            event.action = Encore::Action::REPEAT;
-            event.slot = gpid;
-            if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_DPAD_UP)) {
-                event.channel = Encore::InputChannel::STRUM_UP;
-            }
-            else if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) {
-                event.channel = Encore::InputChannel::STRUM_DOWN;
-            }
-            ProcessControllerEvent(event);
-        }
+        gpDPadTimes &pad = gpHeldTime.at(gpid);
+        GetChannelFromHTime(gp, gpid, pad.first, time, 0);
+        GetChannelFromHTime(gp, gpid, pad.second, time, 1);
     }
 }
 
@@ -328,8 +362,10 @@ void ProcessControllerEvent(const Encore::ControllerEvent &event) {
     ZoneScoped;
     inputSafeUpdateTime = event.timestamp;
     if (TheMenuManager.ActiveMenu) {
-        if (OvershellMenu* menu = dynamic_cast<OvershellMenu *>(TheMenuManager.ActiveMenu.get())) {
-            if (!QuitPrompt && menu->hasOvershell && OvershellControllerInputCallback(menu, event)) {
+        if (OvershellMenu *menu =
+                dynamic_cast<OvershellMenu *>(TheMenuManager.ActiveMenu.get())) {
+            if (!QuitPrompt && menu->hasOvershell
+                && OvershellControllerInputCallback(menu, event)) {
                 return;
             }
         }
@@ -342,20 +378,21 @@ int controllerPollRate = 1000;
 
 void PollControllers(std::stop_token token) {
     // Mapping for Xbox One guitars under the xone linux module
-    SDL_AddGamepadMapping("060074ae6f0e00004802000000010000,PDP Rock Band 4 Jaguar,a:b3,b:b4,y:b5,x:b6,leftshoulder:b7,back:b0,start:b1,guide:b2,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,rightx:a0");
+    SDL_AddGamepadMapping(
+        "060074ae6f0e00004802000000010000,PDP Rock Band 4 Jaguar,a:b3,b:b4,y:b5,x:b6,leftshoulder:b7,back:b0,start:b1,guide:b2,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,rightx:a0"
+    );
     SDL_SetEventEnabled(SDL_EVENT_GAMEPAD_UPDATE_COMPLETE, true);
     SDL_SetEventEnabled(SDL_EVENT_JOYSTICK_UPDATE_COMPLETE, true);
 
     while (!token.stop_requested()) {
-        ZoneScopedN("Controller Poll Thread")
-        auto start = std::chrono::high_resolution_clock::now();
+        ZoneScopedN("Controller Poll Thread") auto start =
+            std::chrono::high_resolution_clock::now();
         SDL_UpdateJoysticks();
 
         auto end = std::chrono::high_resolution_clock::now();
-        auto span = std::chrono::milliseconds(1000/controllerPollRate) - (end - start);
+        auto span = std::chrono::milliseconds(1000 / controllerPollRate) - (end - start);
         {
-            ZoneScopedN("Sleep")
-            std::this_thread::sleep_for(span);
+            ZoneScopedN("Sleep") std::this_thread::sleep_for(span);
         }
     }
 }

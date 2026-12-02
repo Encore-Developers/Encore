@@ -15,10 +15,23 @@
 
 // what to check when a key changes states (what was the change? was it pressed? or
 // released? what time? what window? were any modifiers pressed?)
+struct hTime {
+    double start;
+    double repeat;
+};
+
+struct gpDPadTimes : std::pair<hTime, hTime> {
+    gpDPadTimes(hTime first, hTime second) {
+        this->first = first;
+        this->second = second;
+    }
+};
+
 void keyCallback(SDL_KeyboardEvent* event);
 void gamepadStateCallback(Encore::ControllerEvent event);
 void SyncSDLWithAudio();
 void SendRepeatEvents();
+bool GetChannelFromHTime(SDL_Gamepad* gp, SDL_JoystickID gpid, hTime& ht, double time, int which);
 double SDLTimeToAudioTime(uint64_t ticks);
 
 void fuckMe(int size);

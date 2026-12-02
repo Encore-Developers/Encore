@@ -94,12 +94,12 @@ void SettingsGameplay::ControllerInputCallback(ControllerEvent event) {
 void SettingsGameplay::Load() {
     buttReg.buttMap.clear();
     NEWBUTTONACTION2(buttReg, STRUM_UP, "generic.up", {
-        if (_action != Encore::Action::PRESS) return;
+        if (_action == Encore::Action::RELEASE) return;
         if (ScanningSongs) return;
         settings.IncrementSelected(true);
     }, false)
     NEWBUTTONACTION2(buttReg, STRUM_DOWN, "generic.down", {
-        if (_action != Encore::Action::PRESS) return;
+        if (_action == Encore::Action::RELEASE) return;
         if (ScanningSongs) return;
         settings.IncrementSelected(false);
     }, false)
@@ -124,12 +124,12 @@ void SettingsGameplay::Load() {
         TheMenuManager.CreateAndSwitchMenu<SettingsMenu>();
     })
     NEWBUTTONACTION2(buttReg, INPUT_LEFT, "Lower", {
-        if (_action != Encore::Action::PRESS) return;
+        if (_action == Encore::Action::RELEASE) return;
         if (ScanningSongs) return;
         settings.Action(true);
     }, false)
     NEWBUTTONACTION2(buttReg, INPUT_RIGHT, "Raise", {
-        if (_action != Encore::Action::PRESS) return;
+        if (_action == Encore::Action::RELEASE) return;
         if (ScanningSongs) return;
         settings.Action(false);
     }, false)

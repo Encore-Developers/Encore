@@ -80,12 +80,14 @@ namespace encOS {
 
             switch (event.channel) {
             case Encore::InputChannel::STRUM_UP:
+                if (event.action == Encore::Action::REPEAT && focusedItem == 0) break;
                 if (!blockNav) {
                     focusedItem--;
                 }
                 upPressed = true;
                 break;
             case Encore::InputChannel::STRUM_DOWN:
+                if (event.action == Encore::Action::REPEAT && focusedItem == menuLength-1) break;
                 if (!blockNav) {
                     focusedItem++;
                 }
