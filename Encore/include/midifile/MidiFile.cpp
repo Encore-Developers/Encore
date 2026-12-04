@@ -2778,6 +2778,7 @@ int MidiFile::extractMidiData(std::istream& input, std::vector<uchar>& array,
 
 	int character;
 	uchar byte;
+	uchar statusByte;
 	array.clear();
 	int runningQ;
 
@@ -2795,23 +2796,21 @@ int MidiFile::extractMidiData(std::istream& input, std::vector<uchar>& array,
 			std::cerr << "Error: running command with no previous command" << std::endl;
 			return 0;
 		}
-		if (runningCommand >= 0xf0) {
-			std::cerr << "Error: running status not permitted with meta and sysex"
-			     << " event." << std::endl;
-			std::cerr << "Byte is 0x" << std::hex << (int)byte << std::dec << std::endl;
-			return 0;
-		}
+		statusByte = runningCommand;
 	} else {
-		runningCommand = byte;
+		statusByte = byte;
 		runningQ = 0;
+		if (byte < 0xf0) {
+			runningCommand = byte;
+		}
 	}
 
-	array.push_back(runningCommand);
+	array.push_back(statusByte);
 	if (runningQ) {
 		array.push_back(byte);
 	}
 
-	switch (runningCommand & 0xf0) {
+	switch (statusByte & 0xf0) {
 		case 0x80:        // note off (2 more bytes)
 		case 0x90:        // note on (2 more bytes)
 		case 0xA0:        // aftertouch (2 more bytes)
@@ -2847,7 +2846,7 @@ int MidiFile::extractMidiData(std::istream& input, std::vector<uchar>& array,
 			}
 			break;
 		case 0xF0:
-			switch (runningCommand) {
+			switch (statusByte) {
 				case 0xff:                 // meta event
 					{
 					if (!runningQ) {
