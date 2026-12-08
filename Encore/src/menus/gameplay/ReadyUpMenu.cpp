@@ -280,6 +280,10 @@ void ReadyUpMenu::Draw() {
     for (int playerInt = 0; playerInt < MAX_PLAYERS; playerInt++) {
         if (!ThePlayerManager.ActivePlayers[playerInt])
             continue;
+        if (OvershellState[playerInt] != OS_ATTRACT) {
+            SwitchMenus = false;
+            continue;
+        }
         Player &player = ThePlayerManager.GetActivePlayer(playerInt);
 
         float LeftOfMenu = Units::wpct(0.025);
