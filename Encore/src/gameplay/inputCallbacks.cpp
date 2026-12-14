@@ -330,7 +330,7 @@ bool GetChannelFromHTime(SDL_Gamepad* gp, SDL_JoystickID gpid, hTime& ht, double
         return false;
     ControllerEvent event;
     ht.repeat = time;
-    event.timestamp = time;
+    event.timestamp = TheSongTime.GetElapsedTime();
     event.action = Action::REPEAT;
     event.slot = gpid;
     if (which == 0) {

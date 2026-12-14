@@ -177,6 +177,9 @@ void GameplayMenu::KeyboardInputCallback(SDL_KeyboardEvent* sdlEvent) {
 };
 
 void GameplayMenu::ControllerInputCallback(Encore::ControllerEvent event) {
+    if (event.action == Encore::Action::REPEAT) {
+        return;
+    }
     for (auto track : tracks) {
         if (!track) {
             continue;
