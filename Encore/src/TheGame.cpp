@@ -315,8 +315,7 @@ int TheGame::Run(int argc, char *argv[]) {
     }
     std::jthread controllerPoller(PollControllers);
     TheGameSettings.UpdateFullscreen();
-    bool AudioInitSuccessful = TheAudioManager.Init();
-    assert(AudioInitSuccessful == true);
+
 
     SetExitKey(0);
     TheFrameManager.InitFrameManager();
@@ -325,7 +324,7 @@ int TheGame::Run(int argc, char *argv[]) {
     SETDEFAULTSTYLE();
 
     SetRandomSeed(std::chrono::system_clock::now().time_since_epoch().count());
-    SetWindowIcon(LoadImageFromMemory(".png", ASSET(favicon), ASSET(favicon).GetFileSize()));
+
     if (!CacheLoad::finished) {
         TheMenuManager.CreateAndSwitchMenu<cacheLoadingScreen>();
     } else {
@@ -341,6 +340,8 @@ int TheGame::Run(int argc, char *argv[]) {
     if (!quickOpen.empty()) {
         QuickOpenSongDir(quickOpen);
     }
+
+    bool deferInit = false;
 
     //ControllerPoller poller;
 
@@ -363,40 +364,43 @@ int TheGame::Run(int argc, char *argv[]) {
         Units::calcUnits();
 
         //PollQueuedInputs(poller);
-        SyncSDLWithAudio();
-        SDL_Event event;
-        while (SDL_PollEvent(&event)) {
+        if (deferInit) {
+            SyncSDLWithAudio();
+            SDL_Event event;
+            while (SDL_PollEvent(&event)) {
 
-            switch (event.type) {
-            case SDL_EVENT_KEY_DOWN:
-            case SDL_EVENT_KEY_UP:
-                if (imGuiLoaded)
-                    keyCallback((SDL_KeyboardEvent*)&event);
-                break;
-            case SDL_EVENT_GAMEPAD_ADDED: {
-                SDL_OpenGamepad(event.gdevice.which);
-                fuckMe(event.gdevice.which);
+                switch (event.type) {
+                case SDL_EVENT_KEY_DOWN:
+                case SDL_EVENT_KEY_UP:
+                    if (imGuiLoaded)
+                        keyCallback((SDL_KeyboardEvent*)&event);
+                    break;
+                case SDL_EVENT_GAMEPAD_ADDED: {
+                    SDL_OpenGamepad(event.gdevice.which);
+                    fuckMe(event.gdevice.which);
+                }
+                case SDL_EVENT_GAMEPAD_REMOVED:
+                    ProcessControllerEvent(TranslateSDLEvent(&event));
+                case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+                case SDL_EVENT_GAMEPAD_BUTTON_UP:
+                case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+                    ProcessControllerEvent(TranslateSDLEvent(&event));
+                    break;
+                case SDL_EVENT_GAMEPAD_UPDATE_COMPLETE:
+                    inputSafeUpdateTime = SDLTimeToAudioTime(event.common.timestamp);
+                    break;
+                case SDL_EVENT_DROP_FILE:
+                    QuickOpenSongDir(event.drop.data);
+                    break;
+                default:
+                    break;
+                }
+                ProcessSDLEvent(event);
             }
-            case SDL_EVENT_GAMEPAD_REMOVED:
-                ProcessControllerEvent(TranslateSDLEvent(&event));
-            case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-            case SDL_EVENT_GAMEPAD_BUTTON_UP:
-            case SDL_EVENT_GAMEPAD_AXIS_MOTION:
-                ProcessControllerEvent(TranslateSDLEvent(&event));
-                break;
-            case SDL_EVENT_GAMEPAD_UPDATE_COMPLETE:
-                inputSafeUpdateTime = SDLTimeToAudioTime(event.common.timestamp);
-                break;
-            case SDL_EVENT_DROP_FILE:
-                QuickOpenSongDir(event.drop.data);
-                break;
-            default:
-                break;
-            }
-            ProcessSDLEvent(event);
+            
+            SendRepeatEvents();
         }
 
-        SendRepeatEvents();
         TheArtLoader.Poll();
 
         if (GetRenderWidth() < minWidth) {
@@ -450,7 +454,7 @@ int TheGame::Run(int argc, char *argv[]) {
         static bool showLoading = true;
         static float loadingScreenFade = 1.0f;
         if (showLoading && !initialSet.PollLoaded(true)) {
-            DrawLoadingScreen(255, initialSet.GetProgress());
+            DrawLoadingScreen(255, deferInit ? initialSet.GetProgress() : 0);
         } else {
             double curTime = GetTime();
             float bgTime = curTime / 5.0f;
@@ -500,6 +504,21 @@ int TheGame::Run(int argc, char *argv[]) {
         }
         VideoPlayer::PollCleanup();
         TheFrameManager.WaitForFrame();
+        if (!deferInit) {
+            {
+                ZoneScopedN("Initialize SDL Input")
+                SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+            }
+            {
+                ZoneScopedN("Set Window Icon");
+                SetWindowIcon(LoadImageFromMemory(".png", ASSET(favicon), ASSET(favicon).GetFileSize()));
+            }
+            {
+                bool AudioInitSuccessful = TheAudioManager.Init();
+                assert(AudioInitSuccessful == true);
+            }
+            deferInit = true;
+        }
         FrameMark;
     }
     // prevents owned textures from attempting to load the texture after the opengl context has been destroyed (caused segfaults)
