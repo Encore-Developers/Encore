@@ -64,9 +64,9 @@ AsyncTexture::AsyncTexture(int width, int height) : textureId(0), width(width), 
     number++;
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo);
     //glBufferData(GL_PIXEL_UNPACK_BUFFER, width*height*3, nullptr, GL_STREAM_DRAW);
-    glBufferStorage(GL_PIXEL_UNPACK_BUFFER, width*height*3, nullptr, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
+    glBufferStorage(GL_PIXEL_UNPACK_BUFFER, width*height*4, nullptr, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
     auto error = glGetError();
-    mappedUploadBuffer = glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, width*height*3, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
+    mappedUploadBuffer = glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, width*height*4, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
     error = glGetError();
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
 }
@@ -85,7 +85,7 @@ void AsyncTexture::UploadToPBO(const std::shared_ptr<ManagedFrame> &frame) {
     // set state on the main thread first
     ZoneScoped
     assert(uploadState == UPLOADING);
-    memcpy(mappedUploadBuffer, frame->frame->data[0], frame->frame->width*frame->frame->height*3);
+    memcpy(mappedUploadBuffer, frame->frame->data[0], frame->frame->width*frame->frame->height*4);
     uploadState = PREFINALIZED;
 }
 Texture2D AsyncTexture::GetRaylibTexture() {
@@ -102,10 +102,10 @@ void AsyncTexture::Poll() {
         glBindTexture(GL_TEXTURE_2D, textureId);
         if (textureInitialized) {
             ZoneScopedN("SubImage")
-            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
         } else {
             ZoneScopedN("MainImage")
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
             auto error = glGetError();
             textureInitialized = true;
         }
@@ -255,17 +255,17 @@ void VideoPlayer::ScaleAndSubmitFrame(const std::shared_ptr<ManagedFrame> &manag
             destH *= scaleMult;
         }
     }
-    SwsContext* swsCtx = sws_getContext(frame->width, frame->height, codecCtx->pix_fmt, destW, destH, AV_PIX_FMT_RGB24, 0, nullptr, nullptr, nullptr);
+    SwsContext* swsCtx = sws_getContext(frame->width, frame->height, codecCtx->pix_fmt, destW, destH, AV_PIX_FMT_RGBA, 0, nullptr, nullptr, nullptr);
     AVFrame* outFrame = av_frame_alloc();
-    outFrame->format = AV_PIX_FMT_RGB24;
+    outFrame->format = AV_PIX_FMT_RGBA;
     outFrame->width = destW;
     outFrame->height = destH;
 
-    int size = destW * destH * 3;
+    int size = destW * destH * 4;
     auto buf = (uint8_t*)av_malloc(size);
     outFrame->buf[0] = av_buffer_create(buf, size, av_buffer_default_free, NULL, 0);
     outFrame->data[0] = buf;
-    outFrame->linesize[0] = destW * 3;
+    outFrame->linesize[0] = destW * 4;
 
     auto scaleResult = sws_scale_frame(swsCtx, outFrame, frame);
     outFrame->pts = frame->pts;
