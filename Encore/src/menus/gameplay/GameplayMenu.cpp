@@ -161,11 +161,6 @@ void GameplayMenu::KeyboardInputCallback(SDL_KeyboardEvent* sdlEvent) {
             sdlEvent->down = false; // HACK: "Consume" the event by setting it to an key up event
         }
         event.timestamp = SDLTimeToAudioTime(sdlEvent->timestamp) - TheGameSettings.VideoOffset/1000.0;
-        // I don't like doing this in GameplayMenu but in the future keyboard inputs will
-        // go through the same data path as controller inputs so w/e
-        if (inputSafeUpdateTime < event.timestamp) {
-            inputSafeUpdateTime = event.timestamp;
-        }
         if (!CheckPauseInput(event))
             if (event.channel != Encore::InputChannel::INVALID) {
                 engine->Advance(event.timestamp);

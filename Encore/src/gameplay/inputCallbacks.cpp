@@ -360,7 +360,6 @@ void SendRepeatEvents() {
 
 void ProcessControllerEvent(const Encore::ControllerEvent &event) {
     ZoneScoped;
-    inputSafeUpdateTime = event.timestamp;
     if (TheMenuManager.ActiveMenu) {
         if (OvershellMenu *menu =
                 dynamic_cast<OvershellMenu *>(TheMenuManager.ActiveMenu.get())) {
