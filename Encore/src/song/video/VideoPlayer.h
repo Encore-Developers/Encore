@@ -22,7 +22,7 @@ struct ManagedFrame {
         Image out;
         out.width = frame->width;
         out.height = frame->height;
-        out.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8;
+        out.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
         out.mipmaps = 1;
         out.data = frame->data[0];
         return out;
@@ -63,6 +63,9 @@ struct AsyncTexture {
 class VideoPlayer {
 public:
     bool active = false;
+    bool loop = false;
+    int64_t previousPts = 0;
+    int64_t ptsOffset = 0;
     std::filesystem::path videoPath;
     ThreadPool decodeWorker = 1;
     ThreadPool uploadWorkers = 4;
@@ -120,6 +123,8 @@ protected:
     int streamIndex = -1;
 
     void OpenFile();
+    bool OpenFormat();
+    bool OpenCodec();
     void ReadAndDecodeFrame();
     void ScaleAndSubmitFrame(const std::shared_ptr<ManagedFrame>& managedFrame);
     static double PtsToAudioTime(int64_t pts, AVRational timeBase);

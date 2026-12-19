@@ -19,32 +19,8 @@ std::mutex VideoPlayer::cleanupTasksMutex;
 void VideoPlayer::OpenFile() {
     ZoneScoped;
 #ifndef NO_VIDEO
-    auto result = avformat_open_input(&fmtCtx, reinterpret_cast<const char *>(videoPath.generic_u8string().c_str()), nullptr, nullptr);
-    if (result != 0) {
-        Encore::Log::Error("Failed to open video file: {}", result);
-        return;
-    }
-    auto streamnum = av_find_best_stream(fmtCtx, AVMEDIA_TYPE_VIDEO, -1, -1, &codec, 0);
-    if (streamnum < 0) {
-        Encore::Log::Error("Failed to open decoder for video file: {}", streamnum);
-        return;
-    }
-    codecCtx = avcodec_alloc_context3(codec);
-    if (!codecCtx) {
-        Encore::Log::Error("Failed to allocate video codec context");
-        return;
-    }
-    if (avcodec_parameters_to_context(codecCtx, fmtCtx->streams[streamnum]->codecpar) < 0) {
-        Encore::Log::Error("Failed to copy codec parameters");
-        return;
-    }
-    codecCtx->pix_fmt = AV_PIX_FMT_RGB8;
-
-    if (avcodec_open2(codecCtx, codec, nullptr) < 0) {
-        Encore::Log::Error("Failed to start codec");
-        return;
-    }
-    streamIndex = streamnum;
+    if (!OpenFormat()) return;
+    if (!OpenCodec()) return;
     bufferCount += 1;
     if (initialSeekTime > 0) {
         av_seek_frame(fmtCtx, streamIndex, initialSeekTime / ((double)fmtCtx->streams[streamIndex]->time_base.num/(double)fmtCtx->streams[streamIndex]->time_base.den), 0);
@@ -53,6 +29,45 @@ void VideoPlayer::OpenFile() {
 
     ReadAndDecodeFrame();
 #endif
+}
+bool VideoPlayer::OpenFormat() {
+    if (fmtCtx != nullptr) {
+        avformat_free_context(fmtCtx);
+        fmtCtx = nullptr;
+    }
+    auto result = avformat_open_input(&fmtCtx, reinterpret_cast<const char *>(videoPath.generic_u8string().c_str()), nullptr, nullptr);
+    if (result != 0) {
+        Encore::Log::Error("Failed to open video file: {}", result);
+        return false;
+    }
+    auto streamnum = av_find_best_stream(fmtCtx, AVMEDIA_TYPE_VIDEO, -1, -1, &codec, 0);
+    if (streamnum < 0) {
+        Encore::Log::Error("Failed to open decoder for video file: {}", streamnum);
+        return false;
+    }
+    streamIndex = streamnum;
+    return true;
+}
+bool VideoPlayer::OpenCodec() {
+    if (codecCtx != nullptr) {
+        avcodec_free_context(&codecCtx);
+    }
+    codecCtx = avcodec_alloc_context3(codec);
+    if (!codecCtx) {
+        Encore::Log::Error("Failed to allocate video codec context");
+        return false;
+    }
+    if (avcodec_parameters_to_context(codecCtx, fmtCtx->streams[streamIndex]->codecpar) < 0) {
+        Encore::Log::Error("Failed to copy codec parameters");
+        return false;
+    }
+    codecCtx->pix_fmt = AV_PIX_FMT_RGB8;
+
+    if (avcodec_open2(codecCtx, codec, nullptr) < 0) {
+        Encore::Log::Error("Failed to start codec");
+        return false;
+    }
+    return true;
 }
 
 AsyncTexture::AsyncTexture(int width, int height) : textureId(0), width(width), height(height) {
@@ -202,7 +217,23 @@ void VideoPlayer::ReadAndDecodeFrame() {
                 AVPacket* packet = av_packet_alloc();
                 auto result = av_read_frame(fmtCtx, packet);
                 if (result != 0) {
-                    Encore::Log::Error("Failed to read packet: {}", result);
+                    if (result == AVERROR_EOF) {
+                        if (loop) {
+                            if (fmtCtx->streams[streamIndex]->codecpar->codec_id != AV_CODEC_ID_WEBP_ANIM) {
+                                av_seek_frame(fmtCtx, streamIndex, 0, AVSEEK_FLAG_BACKWARD);
+                                avcodec_flush_buffers(codecCtx);
+                            } else {
+                                // webps throw a fit when being seeked.
+                                // just fucking reopen it
+                                OpenFormat();
+                                OpenCodec();
+                            }
+                            ptsOffset += previousPts;
+                            av_packet_free(&packet);
+                            continue;
+                        }
+                    }
+                    Encore::Log::Error("Failed to read packet: {}", av_err2str(result));
                     return;
                 }
                 if (packet->stream_index != streamIndex) {
@@ -222,13 +253,16 @@ void VideoPlayer::ReadAndDecodeFrame() {
                     ZoneScopedN("Receive Frame")
                     recvResult = avcodec_receive_frame_flags(codecCtx, frame, AV_CODEC_RECEIVE_FRAME_FLAG_SYNCHRONOUS);
                     if (recvResult < 0) {
-                        Encore::Log::Error("Failed to receive frame: {}", recvResult);
+                        Encore::Log::Error("Failed to receive frame: {}", av_err2str(recvResult));
+                        bufferCount -= 1;
+                        return;
                     }
                 }
 
             }
         }
         {
+            previousPts = frame->pts;
             auto ptr = selfPtr.lock();
             uploadWorkers.SubmitTask([this, ptr, managedFrame]() {
                 if (ptr) {
@@ -268,13 +302,29 @@ void VideoPlayer::ScaleAndSubmitFrame(const std::shared_ptr<ManagedFrame> &manag
     outFrame->linesize[0] = destW * 4;
 
     auto scaleResult = sws_scale_frame(swsCtx, outFrame, frame);
-    outFrame->pts = frame->pts;
+    outFrame->pts = frame->pts + ptsOffset;
     outFrame->time_base = fmtCtx->streams[streamIndex]->time_base;
     decodedTime = PtsToAudioTime(frame->pts, frame->time_base);
     {
         ZoneScopedN("Enqueue frame")
         frameQueueMutex.lock();
-        frameQueue.push_back(std::make_shared<ManagedFrame>(outFrame, frameCount++));
+        if (frameQueue.empty()) {
+            frameQueue.push_back(std::make_shared<ManagedFrame>(outFrame, frameCount++));
+        } else {
+            int i = 0;
+            for (auto it = frameQueue.end()-1; it >= frameQueue.begin(); --it) {
+                int64_t currentPts = it->get()->frame->pts;
+                int64_t newPts = outFrame->pts;
+                if (currentPts <= newPts) {
+                    frameQueue.insert(it+1, std::make_shared<ManagedFrame>(outFrame, frameCount++));
+                    break;
+                }
+                i++;
+            }
+            if (i != 0) {
+                Encore::Log::Trace("{}", i);
+            }
+        }
         frameQueueMutex.unlock();
     }
     active = true;

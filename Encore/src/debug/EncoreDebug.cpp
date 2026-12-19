@@ -4,6 +4,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "raymath.h"
+#include "rlImGui.h"
 #include "easing/easing.h"
 #include "gameplay/inputCallbacks.h"
 #include "users/playerManager.h"
@@ -12,6 +13,8 @@
 #include "util/frame-manager.h"
 #include "gameplay/trackRenderer/Track.h"
 #include "../menus/gameplay/GameplayMenu.h"
+#include "SDL3/SDL_dialog.h"
+#include "SDL3/SDL_timer.h"
 #include "menus/MenuManager.h"
 #include "menus/gameplay/ReadyUpMenu.h"
 #include "menus/gameplay/resultsMenu.h"
@@ -41,6 +44,7 @@ bool showSaving = false;
 bool showJoystickTools = false;
 bool showLocaleDebug = false;
 bool showLog = false;
+bool showVideoDebug = false;
 
 
 bool paused = false;
@@ -153,6 +157,9 @@ void EncoreDebug::DrawDebug() {
     if (showLog) {
         DrawLog();
     }
+    if (showVideoDebug) {
+        DrawVideoDebug();
+    }
 }
 
 void EncoreDebug::MenuBar() {
@@ -188,6 +195,7 @@ void EncoreDebug::MenuBar() {
                      0,
                      &showLocaleDebug);
         }
+        MenuItem("Video Debug", 0, &showVideoDebug);
         EndMenu();
     }
 
@@ -1072,6 +1080,36 @@ void EncoreDebug::DrawLog() {
             PopFont();
         }
         EndChild();
+    }
+    End();
+}
+
+std::shared_ptr<VideoPlayer> debugVideo = nullptr;
+double videoStartTime = 0;
+
+void EncoreDebug::DrawVideoDebug() {
+
+    if (Begin("Video Debug", &showVideoDebug, ImGuiWindowFlags_AlwaysAutoResize)) {
+        if (Button("Select Video")) {
+            SDL_ShowOpenFileDialog([](void*, const char* const* filelist, int filter) {
+                if (filelist) {
+                    while (*filelist) {
+                        debugVideo = std::make_shared<VideoPlayer>(*filelist, 0.0);
+                        debugVideo->selfPtr = debugVideo;
+                        debugVideo->loop = true;
+                        videoStartTime = SDL_GetTicksNS() * 0.000000001;
+                        break;
+                    }
+                }
+            }, nullptr, nullptr, nullptr, 0, nullptr, false);
+        }
+        if (debugVideo) {
+            auto tex = debugVideo->GetTexture(SDL_GetTicksNS() * 0.000000001 - videoStartTime);
+            if (tex) {
+                auto rlTex = tex->GetRaylibTexture();
+                rlImGuiImage(&rlTex);
+            }
+        }
     }
     End();
 }

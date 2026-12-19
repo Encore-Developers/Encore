@@ -34,6 +34,7 @@ namespace EncoreDebug {
     void DrawEngineWindow(int slot);
     void DrawLocaleDebug();
     void DrawLog();
+    void DrawVideoDebug();
 
     void StartReloadAssets();
 }
