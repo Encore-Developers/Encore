@@ -233,7 +233,7 @@ void VideoPlayer::ReadAndDecodeFrame() {
                             continue;
                         }
                     }
-                    Encore::Log::Error("Failed to read packet: {}", av_err2str(result));
+                    Encore::Log::Error("Failed to read packet: {}", (result));
                     return;
                 }
                 if (packet->stream_index != streamIndex) {
@@ -253,7 +253,7 @@ void VideoPlayer::ReadAndDecodeFrame() {
                     ZoneScopedN("Receive Frame")
                     recvResult = avcodec_receive_frame_flags(codecCtx, frame, AV_CODEC_RECEIVE_FRAME_FLAG_SYNCHRONOUS);
                     if (recvResult < 0) {
-                        Encore::Log::Error("Failed to receive frame: {}", av_err2str(recvResult));
+                        Encore::Log::Error("Failed to receive frame: {}", (recvResult));
                         bufferCount -= 1;
                         return;
                     }
