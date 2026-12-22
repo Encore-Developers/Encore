@@ -640,6 +640,7 @@ void GameplayMenu::Draw() {
     if (!TheGameSettings.StreamerTransparency) {
         std::shared_ptr<AsyncTexture> video = nullptr;
         if (videoBackground) {
+            videoBackground->SetTargetHeight(GetRenderHeight());
             video = videoBackground->GetTexture((TheSongTime.GetElapsedTime()*TheAudioManager.songSpeed) + curSong->videoStartTime);
         }
         if (video) {

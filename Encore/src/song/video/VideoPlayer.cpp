@@ -16,6 +16,8 @@ extern "C" {
 std::deque<std::function<void()>> VideoPlayer::cleanupTasks;
 std::mutex VideoPlayer::cleanupTasksMutex;
 
+ThreadPool VideoPlayer::uploadWorkers = {4, "VideoPlayer scale+upload worker"};
+
 void VideoPlayer::OpenFile() {
     ZoneScoped;
 #ifndef NO_VIDEO
@@ -137,7 +139,6 @@ void AsyncTexture::Poll() {
 }
 std::shared_ptr<AsyncTexture> VideoPlayer::GetTexture(double time) {
     ZoneScoped
-    windowHeight = GetRenderHeight();
 #ifndef NO_VIDEO
     if (!active) {
         return nullptr;
@@ -234,6 +235,7 @@ void VideoPlayer::ReadAndDecodeFrame() {
                         }
                     }
                     Encore::Log::Error("Failed to read packet: {}", (result));
+                    av_packet_free(&packet);
                     return;
                 }
                 if (packet->stream_index != streamIndex) {
@@ -253,7 +255,11 @@ void VideoPlayer::ReadAndDecodeFrame() {
                     ZoneScopedN("Receive Frame")
                     recvResult = avcodec_receive_frame_flags(codecCtx, frame, AV_CODEC_RECEIVE_FRAME_FLAG_SYNCHRONOUS);
                     if (recvResult < 0) {
-                        Encore::Log::Error("Failed to receive frame: {}", (recvResult));
+                        Encore::Log::Error("Failed to receive frame: {}", av_err2str(recvResult));
+                        if (recvResult == -11) {
+                            ReadAndDecodeFrame();
+                            return;
+                        }
                         bufferCount -= 1;
                         return;
                     }
@@ -335,4 +341,7 @@ void VideoPlayer::ScaleAndSubmitFrame(const std::shared_ptr<ManagedFrame> &manag
 double VideoPlayer::PtsToAudioTime(int64_t pts, AVRational timeBase) {
     double timeBaseFloat = timeBase.num / (double)timeBase.den;
     return pts * timeBaseFloat;
+}
+void VideoPlayer::SetTargetHeight(uint32_t height) {
+    windowHeight = height;
 }

@@ -1,9 +1,11 @@
 #include "threadpool.h"
 
+#include <utility>
+
 #include "tracy/Tracy.hpp"
 #include "tracy/TracyC.h"
 void ThreadPool::ThreadRun() {
-    TracyCSetThreadName("Thread Pool Member")
+    TracyCSetThreadName(name.c_str());
     while (true) {
         tasksSem.acquire();
         {
@@ -20,7 +22,7 @@ void ThreadPool::ThreadRun() {
         func();
     }
 }
-ThreadPool::ThreadPool(unsigned int threadCount) : tasksSem(0), threadCount(threadCount) {
+ThreadPool::ThreadPool(unsigned int threadCount, std::string name) : name(std::move(name)), tasksSem(0), threadCount(threadCount) {
     if (this->threadCount < 1) {
         this->threadCount = 1;
     }

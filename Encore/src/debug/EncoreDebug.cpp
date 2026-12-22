@@ -1084,8 +1084,13 @@ void EncoreDebug::DrawLog() {
     End();
 }
 
-std::shared_ptr<VideoPlayer> debugVideo = nullptr;
-double videoStartTime = 0;
+struct DebugVideo {
+    std::shared_ptr<VideoPlayer> video;
+    double startTime;
+};
+
+std::vector<DebugVideo> debugVideos = {};
+std::mutex debugVideosMutex;
 
 void EncoreDebug::DrawVideoDebug() {
 
@@ -1094,20 +1099,24 @@ void EncoreDebug::DrawVideoDebug() {
             SDL_ShowOpenFileDialog([](void*, const char* const* filelist, int filter) {
                 if (filelist) {
                     while (*filelist) {
-                        debugVideo = std::make_shared<VideoPlayer>(*filelist, 0.0);
-                        debugVideo->selfPtr = debugVideo;
-                        debugVideo->loop = true;
-                        videoStartTime = SDL_GetTicksNS() * 0.000000001;
-                        break;
+                        DebugVideo newVid = {std::make_shared<VideoPlayer>(*filelist, 0.0), SDL_GetTicksNS() * 0.000000001};
+                        newVid.video->selfPtr = newVid.video;
+                        newVid.video->loop = true;
+                        newVid.video->SetTargetHeight(200);
+                        std::unique_lock lock(debugVideosMutex);
+                        debugVideos.push_back(newVid);
+                        filelist++;
                     }
                 }
-            }, nullptr, nullptr, nullptr, 0, nullptr, false);
+            }, nullptr, nullptr, nullptr, 0, nullptr, true);
         }
-        if (debugVideo) {
-            auto tex = debugVideo->GetTexture(SDL_GetTicksNS() * 0.000000001 - videoStartTime);
+        std::unique_lock lock(debugVideosMutex);
+        for (auto& debugVideo: debugVideos) {
+            auto tex = debugVideo.video->GetTexture(SDL_GetTicksNS() * 0.000000001 - debugVideo.startTime);
             if (tex) {
                 auto rlTex = tex->GetRaylibTexture();
-                rlImGuiImage(&rlTex);
+                auto scale = (double)200/(double)rlTex.height;
+                rlImGuiImageSize(&rlTex, rlTex.width*scale, rlTex.height*scale);
             }
         }
     }

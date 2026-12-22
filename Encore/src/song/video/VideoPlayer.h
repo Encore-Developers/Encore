@@ -67,8 +67,8 @@ public:
     int64_t previousPts = 0;
     int64_t ptsOffset = 0;
     std::filesystem::path videoPath;
-    ThreadPool decodeWorker = 1;
-    ThreadPool uploadWorkers = 4;
+    ThreadPool decodeWorker = {1, "VideoPlayer decode worker"};
+    static ThreadPool uploadWorkers;
     std::deque<std::shared_ptr<ManagedFrame>> frameQueue;
     std::mutex frameQueueMutex;
     std::atomic<double> decodedTime = 0;
@@ -87,7 +87,6 @@ public:
 
     VideoPlayer(std::filesystem::path videoPath, double initialSeekTime) : videoPath(std::move(videoPath)), initialSeekTime(initialSeekTime) {
         decodeWorker.Detach();
-        uploadWorkers.Detach();
         OpenFile();
     }
 
@@ -114,6 +113,7 @@ public:
 
     ~VideoPlayer();
     void QueueFrameUpload(const std::shared_ptr<ManagedFrame> &frame, const std::shared_ptr<AsyncTexture>& texture);
+    void SetTargetHeight(uint32_t height);
 
 protected:
     AVFormatContext *fmtCtx = nullptr;

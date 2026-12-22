@@ -7,6 +7,7 @@
 #include <vector>
 
 class ThreadPool {
+    std::string name;
     std::vector<std::thread> threads;
     std::deque<std::function<void()>> tasks;
     std::mutex tasksMutex;
@@ -18,7 +19,7 @@ class ThreadPool {
     void ThreadRun();
 
 public:
-    ThreadPool(unsigned int threadCount);
+    ThreadPool(unsigned int threadCount, std::string  name = "Thread Pool Member");
     void SubmitTask(std::function<void()> task);
     void Detach();
 
