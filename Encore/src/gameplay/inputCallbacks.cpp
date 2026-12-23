@@ -371,21 +371,29 @@ ControllerEvent TranslateSDLEvent(SDL_Event *event) {
                 // Bug that would require a greater refactor: If the strum axis goes from
                 // up to down in 1 controller poll a release for the strum will not be
                 // emitted.
+                int hits = 0;
                 if (prevValue > 16383 && curValue < 16383) {
                     outevent.channel = Encore::InputChannel::STRUM_DOWN;
                     outevent.action = Encore::Action::RELEASE;
-                }
-                if (prevValue < 16383 && curValue > 16383) {
-                    outevent.channel = Encore::InputChannel::STRUM_DOWN;
-                    outevent.action = Encore::Action::PRESS;
+                    hits++;
                 }
                 if (prevValue < -16383 && curValue > -16383) {
                     outevent.channel = Encore::InputChannel::STRUM_UP;
                     outevent.action = Encore::Action::RELEASE;
+                    hits++;
+                }
+                if (prevValue < 16383 && curValue > 16383) {
+                    outevent.channel = Encore::InputChannel::STRUM_DOWN;
+                    outevent.action = Encore::Action::PRESS;
+                    hits++;
                 }
                 if (prevValue > -16383 && curValue < -16383) {
                     outevent.channel = Encore::InputChannel::STRUM_UP;
                     outevent.action = Encore::Action::PRESS;
+                    hits++;
+                }
+                if (hits > 1) {
+                    Encore::Log::Warn("Unsupported double event");
                 }
             }
             axisMap[event->gaxis.axis] = curValue;

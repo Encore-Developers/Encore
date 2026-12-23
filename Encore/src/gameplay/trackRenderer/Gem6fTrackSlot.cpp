@@ -35,19 +35,27 @@ void Encore::Gem6fTrackSlot::DrawNote(RhythmEngine::NoteEvent *note, bool missed
 
     rlDrawRenderBatchActive();
 
+    LegacyModelAsset* normalModel;
+    LegacyModelAsset* hopoModel;
+
     if (yPos > 0) {
         DrawModelEx(ASSET(beatline), {position.x, 0, position.z}, {0}, 0, { width/5.0f, 1, 0.85f }, WHITE);
+        normalModel = ASSETPTR(regularNote);
+        hopoModel = ASSETPTR(hopoNote);
+    } else {
+        normalModel = ASSETPTR(regularNote);
+        hopoModel = ASSETPTR(hopoNote);
     }
 
     if (note->type == RhythmEngine::NoteEvent::HOPO || note->type == RhythmEngine::NoteEvent::TAP) {
-        DrawModelEx(ASSET(hopoNote),
+        DrawModelEx(*hopoModel,
                         position,
                         { 0 },
                         0,
                         { width, track->NoteHeight, 0.85f },
                         WHITE);
     } else {
-        DrawModelEx(ASSET(regularNote),
+        DrawModelEx(*normalModel,
                     position,
                     { 0 },
                     0,
@@ -59,6 +67,7 @@ void Encore::Gem6fTrackSlot::DrawNote(RhythmEngine::NoteEvent *note, bool missed
 }
 
 void Encore::Gem6fTrackSlot::DrawSustainTail(double startTime, double endTime, Color color, float whammy, bool active) {
+    return;
     if (endTime <= startTime) {
         return;
     }
@@ -183,19 +192,32 @@ void Encore::Gem6fTrackSlot::DrawSmasher(bool held) {
     Vector3 topLeft = {xPos + width/2, yPos+height, 0};
     Vector3 center = {xPos, yPos+height/2, 0};
 
+    float shrink = 0.05f;
+
+    bottomLeft = Vector3Lerp(bottomLeft, center, shrink);
+    bottomRight = Vector3Lerp(bottomRight, center, shrink);
+    topRight = Vector3Lerp(topRight, center, shrink);
+    topLeft = Vector3Lerp(topLeft, center, shrink);
+
     rlDisableDepthTest();
 
     rlBegin(RL_QUADS);
+    rlSetTexture(ASSET(smasher6fHighlightTex).Fetch().id);
     if (held) {
         rlColor4ub(255, 255, 255, 80);
     } else {
         rlColor4ub(0, 0, 0, 20);
     }
+    rlTexCoord2f(0, 1);
     placeVert(bottomLeft);
+    rlTexCoord2f(1, 1);
     placeVert(bottomRight);
+    rlTexCoord2f(1, 0);
     placeVert(topRight);
+    rlTexCoord2f(0, 0);
     placeVert(topLeft);
     rlEnd();
+    rlSetTexture(ASSET(smasher6fApproachTex).Fetch().id);
 
     auto chart = track->engine->chart;
     int i = 0;
@@ -217,10 +239,14 @@ void Encore::Gem6fTrackSlot::DrawSmasher(bool held) {
         }
 
         rlBegin(RL_QUADS);
-        rlColor4ub(255, 255, 255, 200/i);
+        rlColor4ub(255, 255, 255, 255*(1.0f-(prog*0.25f)));
+        rlTexCoord2f(0, 1);
         placeVert(Vector3Lerp(center, bottomLeft, prog));
+        rlTexCoord2f(1, 1);
         placeVert(Vector3Lerp(center, bottomRight, prog));
+        rlTexCoord2f(1, 0);
         placeVert(Vector3Lerp(center, topRight, prog));
+        rlTexCoord2f(0, 0);
         placeVert(Vector3Lerp(center, topLeft, prog));
         rlEnd();
     }
