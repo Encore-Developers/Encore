@@ -10,6 +10,7 @@
 #include "MidiLyricLoader.h"
 #include "Drums/MidiDrumsLoader.h"
 #include "Guitar/MidiGuitarLoader.h"
+#include "Guitar/6Fret/MidiGuitar6FretLoader.h"
 #include "Pad/MidiPadLoader.h"
 #include "RhythmEngine/ChartLoaders/PadConverters/PadConverters.h"
 #include "util/threadpool.h"
@@ -38,6 +39,13 @@ MidiChartHandler::MidiChartHandler(Song *song) : ChartHandler(song) {
     midifile.read(*song->GetChartData());
     midifile.doTimeAnalysis();
     midifile.linkNotePairs();
+    for (int trackIndex = 0; trackIndex < midifile.getTrackCount(); trackIndex++) {
+        auto& track = midifile[trackIndex];
+        for (int eventIndex = 0; eventIndex < track.getSize(); eventIndex++) {
+            auto& event = track[eventIndex];
+            event.seconds += song->delay;
+        }
+    }
     tpq = midifile.getTPQ();
     MidiChartHandler::GetValidParts();
 }
@@ -258,11 +266,18 @@ std::shared_ptr<BaseChart> MidiChartHandler::GetChart(ChartLoadContext ctx) {
             return std::make_shared<BaseChart>(loader.chart);
             break;
         }
-        case ArchetypeGuitar:
+        case ArchetypeGuitar: {
             MidiGuitarLoader loader(ctx, threshold, &midifile);
             loader.LoadChart(midifile[trackInfo.TrackIndex]);
             return std::make_shared<BaseChart>(loader.chart);
             break;
+        }
+        case ArchetypeGuitar6f: {
+            MidiGuitar6FretLoader loader(ctx, threshold, &midifile);
+            loader.LoadChart(midifile[trackInfo.TrackIndex]);
+            return std::make_shared<BaseChart>(loader.chart);
+            break;
+        }
         }
     }
     return nullptr;

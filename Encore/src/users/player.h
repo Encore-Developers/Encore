@@ -15,8 +15,10 @@
 enum ControllerBindingType : uint8_t {
     GUITAR = 0,
     GUITAR_GHPS3,
+    GUITAR_6F,
     PAD,
-    DRUMS
+    DRUMS,
+    BIND_INVALID
 };
 namespace Encore::RhythmEngine {
     class Replay;

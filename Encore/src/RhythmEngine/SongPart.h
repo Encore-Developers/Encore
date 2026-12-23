@@ -12,7 +12,8 @@ namespace Encore::RhythmEngine {
     enum EngineArchetype {
         ArchetypePad,
         ArchetypeDrums,
-        ArchetypeGuitar
+        ArchetypeGuitar,
+        ArchetypeGuitar6f
     };
 
     enum PartFlag {
@@ -74,7 +75,8 @@ NLOHMANN_JSON_SERIALIZE_ENUM(Encore::RhythmEngine::PartFlag, {
 NLOHMANN_JSON_SERIALIZE_ENUM(Encore::RhythmEngine::EngineArchetype, {
     {Encore::RhythmEngine::ArchetypePad, "pad"},
     {Encore::RhythmEngine::ArchetypeDrums, "drums"},
-    {Encore::RhythmEngine::ArchetypeGuitar, "guitar"}
+    {Encore::RhythmEngine::ArchetypeGuitar, "guitar"},
+    {Encore::RhythmEngine::ArchetypeGuitar6f, "guitar_6f"}
 })
 
 void from_json(const nlohmann::json& j, Encore::RhythmEngine::SongPart& p);

@@ -11,6 +11,8 @@ namespace Encore {
 
     class TrackSlot {
     public:
+        virtual ~TrackSlot() = default;
+        float yPos = 0;
         float xPos;
         float width;
         float length;

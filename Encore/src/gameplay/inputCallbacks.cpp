@@ -90,27 +90,54 @@ void fuckMe(int size) {
     gpHeldTime.resize(size + 2, {{-1,-1}, {-1,-1}});
 }
 
+ControllerBindingType DetectControllerType(SDL_JoystickID joypadID) {
+    auto type = SDL_GetJoystickType(SDL_GetJoystickFromID(joypadID));
+    char guidStr[33];
+    SDL_GUIDToString(SDL_GetJoystickGUIDForID(joypadID), guidStr, 33);
+    std::string guid = guidStr;
+    if (OvershellMenu::hardcodedControllerTypes.contains(guid)) {
+        return OvershellMenu::hardcodedControllerTypes.at(guid);
+    }
+    switch (type) {
+    case SDL_JOYSTICK_TYPE_GUITAR:
+        if (joypadID > 0) {
+            if (SDL_GetJoystickVendorForID(joypadID) == 0x12ba && SDL_GetJoystickProductForID(joypadID) == 0x0100) {
+                return GUITAR_GHPS3;
+            }
+        }
+        return GUITAR;
+    case SDL_JOYSTICK_TYPE_DRUM_KIT:
+        return DRUMS;
+    default:
+        return PAD;
+    }
+}
+
 // highkey only for up/down press
 
 #define EVENTDIR(dir) outevent.channel == Encore::InputChannel::dir
 
 std::unordered_map<SDL_JoystickID, std::pair<bool, bool> > ControllerTriggerState;
+std::unordered_map<SDL_JoystickID, std::unordered_map<uint8_t, int16_t>> ControllerAxisState;
 using namespace Encore;
 ControllerEvent TranslateSDLEvent(SDL_Event *event) {
     ControllerEvent outevent = {};
 
     Player *player = ThePlayerManager.GetPlayerForJoystick(event->gbutton.which);
-    ControllerBindingType bindingType = GUITAR;
+    ControllerBindingType bindingType = BIND_INVALID;
     if (player) {
         bindingType = player->bindingType;
-    }
-    if (TheMenuManager.ActiveMenu && TheMenuManager.ActiveMenu->UIInput) {
-        bindingType = GUITAR;
     }
     if (event->type == SDL_EVENT_GAMEPAD_REMOVED) {
         outevent.channel = InputChannel::DISCONNECT;
         outevent.timestamp = SDLTimeToAudioTime(event->gbutton.timestamp);
         outevent.slot = event->gdevice.which;
+    }
+    if (bindingType == BIND_INVALID) {
+        bindingType = DetectControllerType(event->gbutton.which);
+    }
+    if (TheMenuManager.ActiveMenu && TheMenuManager.ActiveMenu->UIInput && bindingType != GUITAR_6F) {
+        bindingType = GUITAR;
     }
 
     if (event->type == SDL_EVENT_GAMEPAD_BUTTON_UP
@@ -180,6 +207,29 @@ ControllerEvent TranslateSDLEvent(SDL_Event *event) {
                 break;
             case (SDL_GAMEPAD_BUTTON_LEFT_SHOULDER):
                 outevent.channel = Encore::InputChannel::LANE_5;
+                break;
+            }
+            break;
+        }
+        case GUITAR_6F: {
+            switch (event->gbutton.button) {
+            case (SDL_GAMEPAD_BUTTON_SOUTH):
+                outevent.channel = Encore::InputChannel::LANE_1;
+                break;
+            case (SDL_GAMEPAD_BUTTON_EAST):
+                outevent.channel = Encore::InputChannel::LANE_2;
+                break;
+            case (SDL_GAMEPAD_BUTTON_NORTH):
+                outevent.channel = Encore::InputChannel::LANE_3;
+                break;
+            case (SDL_GAMEPAD_BUTTON_WEST):
+                outevent.channel = Encore::InputChannel::LANE_4;
+                break;
+            case (SDL_GAMEPAD_BUTTON_LEFT_SHOULDER):
+                outevent.channel = Encore::InputChannel::LANE_5;
+                break;
+            case (SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER):
+                outevent.channel = Encore::InputChannel::LANE_6;
                 break;
             }
             break;
@@ -264,7 +314,6 @@ ControllerEvent TranslateSDLEvent(SDL_Event *event) {
         }
         }
 
-        outevent.slot = event->gdevice.which;
     }
     if (event->type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
         outevent.timestamp = SDLTimeToAudioTime(event->jaxis.timestamp);
@@ -275,7 +324,6 @@ ControllerEvent TranslateSDLEvent(SDL_Event *event) {
             if (bindingType == GUITAR_GHPS3) {
                 outevent.axis = int(((float(event->gaxis.value)) / 32768.0f) * 255.0f);
             }
-            outevent.slot = event->gdevice.which;
         }
         if (bindingType == PAD
             && player->Part->archetype != Encore::RhythmEngine::ArchetypePad) {
@@ -307,9 +355,43 @@ ControllerEvent TranslateSDLEvent(SDL_Event *event) {
                 }
             }
 
-            outevent.slot = event->gdevice.which;
+
+        }
+        if (bindingType == GUITAR_6F) {
+            if (!ControllerAxisState.contains(event->gaxis.which)) {
+                ControllerAxisState.insert({event->gaxis.which, {}});
+            }
+            auto& axisMap = ControllerAxisState[event->gaxis.which];
+            if (!axisMap.contains(event->gaxis.axis)) {
+                axisMap.insert({event->gaxis.axis, 0});
+            }
+            auto prevValue = axisMap[event->gaxis.axis];
+            int16_t curValue = event->gaxis.value;
+            if (event->gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY) {
+                // Bug that would require a greater refactor: If the strum axis goes from
+                // up to down in 1 controller poll a release for the strum will not be
+                // emitted.
+                if (prevValue > 16383 && curValue < 16383) {
+                    outevent.channel = Encore::InputChannel::STRUM_DOWN;
+                    outevent.action = Encore::Action::RELEASE;
+                }
+                if (prevValue < 16383 && curValue > 16383) {
+                    outevent.channel = Encore::InputChannel::STRUM_DOWN;
+                    outevent.action = Encore::Action::PRESS;
+                }
+                if (prevValue < -16383 && curValue > -16383) {
+                    outevent.channel = Encore::InputChannel::STRUM_UP;
+                    outevent.action = Encore::Action::RELEASE;
+                }
+                if (prevValue > -16383 && curValue < -16383) {
+                    outevent.channel = Encore::InputChannel::STRUM_UP;
+                    outevent.action = Encore::Action::PRESS;
+                }
+            }
+            axisMap[event->gaxis.axis] = curValue;
         }
     }
+    outevent.slot = event->gbutton.which;
     return outevent;
 }
 

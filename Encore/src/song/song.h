@@ -231,6 +231,7 @@ public:
     std::filesystem::path GetVideoPath();
     float previewStartTime = 0.0f;
     double videoStartTime = 0.0;
+    double delay = 0.0;
     std::vector<SubSong> subSongs;
 
     std::shared_ptr<std::istream> GetChartData();

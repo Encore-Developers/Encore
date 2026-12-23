@@ -832,6 +832,10 @@ void GameplayMenu::ConfigureTrack(std::shared_ptr<Encore::Track> track) {
         track->Configure5Lane();
         track->ColorProfileType = Encore::ProfileManager::PLASTIC;
         break;
+    case Encore::RhythmEngine::ArchetypeGuitar6f:
+        track->Configure6Lane();
+        track->ColorProfileType = Encore::ProfileManager::PLASTIC;
+        break;
     case Encore::RhythmEngine::ArchetypeDrums:
         if (player.engine->chart->size == 5) {
             track->ConfigureDrums();

@@ -56,6 +56,7 @@ namespace Encore {
 
         void AddSlot(TrackSlot* slot);
         void Configure5Lane();
+        void Configure6Lane();
         void Configure5LaneKickOpen();
         void Configure5LaneGemOpen();
         void Configure4Lane();

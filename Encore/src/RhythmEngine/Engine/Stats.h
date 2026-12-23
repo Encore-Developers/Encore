@@ -69,9 +69,6 @@ namespace Encore::RhythmEngine {
      */
     class Stats {
     public:
-        explicit Stats(const size_t laneCount = 5) {
-            HeldFrets.resize(laneCount, false);
-        };
         virtual ~Stats() = default;
 
         void AddHealth(const float acc) {
@@ -199,8 +196,15 @@ namespace Encore::RhythmEngine {
             }
             return Accuracy / AttemptedNotes;
         }
-        std::vector<bool> HeldFrets = {};
-        [[nodiscard]] uint8_t HeldFretsArrayToMask() const;
+        uint64_t HeldFrets = 0;
+        void SetFretHeld(int fret, bool held) {
+            uint64_t mask = 1 << fret;
+            HeldFrets = (HeldFrets & ~mask) | (mask * held);
+        }
+        bool IsFretHeld(int fret) const {
+            uint64_t mask = 1 << fret;
+            return HeldFrets & mask;
+        }
     };
 
 }

@@ -25,6 +25,10 @@ inline std::vector<std::pair<int, int> > GuitarMinMaxDiff = {
     { 59, 64 }, { 71, 76 }, { 83, 88 }, { 95, 100 }
 };
 
+inline std::vector<std::pair<int, int> > Guitar6fMinMaxDiff = {
+    { 59, 64 }, { 71, 76 }, { 82, 88 }, { 94, 100 }
+};
+
 inline std::vector<std::pair<int, int> > LiftMinMaxDiff = {
     { 66, 69 }, { 78, 81 }, { 90, 93 }, { 102, 106 }
 };

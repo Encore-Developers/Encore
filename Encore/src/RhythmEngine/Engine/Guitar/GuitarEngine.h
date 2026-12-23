@@ -7,8 +7,8 @@
 
 namespace Encore::RhythmEngine {
     class GuitarEngine : public BaseEngine {
-        bool MaskMatch(const NoteEvent *itr, uint8_t mask) const;
-        bool MaskMatch(uint8_t mask1, uint8_t mask2) const;
+        virtual bool MaskMatch(const NoteEvent *itr, uint8_t mask) const;
+        virtual bool MaskMatch(uint8_t mask1, uint8_t mask2) const;
         bool IsEarly() const;
 
         bool IsInputTooEarly() const;

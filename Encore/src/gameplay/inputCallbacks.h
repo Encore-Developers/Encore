@@ -5,6 +5,7 @@
 #ifndef INPUTCALLBACKS_H
 #define INPUTCALLBACKS_H
 #include "SDL3/SDL_events.h"
+#include "users/player.h"
 
 #include <functional>
 #include <thread>
@@ -33,6 +34,7 @@ void SyncSDLWithAudio();
 void SendRepeatEvents();
 bool GetChannelFromHTime(SDL_Gamepad* gp, SDL_JoystickID gpid, hTime& ht, double time, int which);
 double SDLTimeToAudioTime(uint64_t ticks);
+ControllerBindingType DetectControllerType(SDL_JoystickID joypadID);
 
 void fuckMe(int size);
 

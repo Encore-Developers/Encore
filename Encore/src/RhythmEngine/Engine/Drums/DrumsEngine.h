@@ -14,9 +14,6 @@ namespace Encore::RhythmEngine {
         DrumsEngine(auto _chart, Player* _player)
             : BaseEngine(_chart, _player) {
                 Timers = {{"debounce", RhythmTimer(0.01)}};
-                if (chart->size == 6) {
-                    stats->HeldFrets.resize(6, false);
-                };
 
         };
         ~DrumsEngine() override = default;

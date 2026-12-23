@@ -4,6 +4,8 @@
 
 #include "Track.h"
 
+#include "Gem6fTrackSlot.h"
+#include "GemTrackSlot.h"
 #include "external/glad.h"
 #include "GemTrackSlot.h"
 #include "assets.h"
@@ -946,9 +948,7 @@ void Encore::Track::DrawSmashers() {
     glClear(GL_DEPTH_BUFFER_BIT);
     for (size_t i = 0; i < slots.size(); i++) {
         auto slot = slots.at(i).get();
-        slot->DrawSmasher(
-            slot->index < engine->stats->HeldFrets.size() && engine->stats->
-            HeldFrets[slot->index]);
+        slot->DrawSmasher(engine->stats->IsFretHeld(slot->index));
     }
     rlDisableDepthTest();
 }
@@ -1082,8 +1082,8 @@ Encore::TrackSlot **Encore::Track::GetSlotsForNote(RhythmEngine::NoteEvent &note
         curIndex++;
     };
     auto lane = note.lane;
-    for (int i = 0; i < 6; i++) {
-        if (lane & RhythmEngine::PlasticFrets[i]) {
+    for (int i = 0; i < slots.size(); i++) {
+        if (lane & (1 << (i))) {
             if (engine->part->archetype == RhythmEngine::ArchetypeDrums && note.type == 1 && engine->
                 chart->size == 5) {
                 append_slot(i + 4);
@@ -1093,7 +1093,7 @@ Encore::TrackSlot **Encore::Track::GetSlotsForNote(RhythmEngine::NoteEvent &note
         }
     }
     if (lane == 0) {
-        append_slot(5);
+        append_slot(slots.size()-1);
     }
     slotBuffer[curIndex] = nullptr;
     return (TrackSlot **)&slotBuffer;
@@ -1110,13 +1110,13 @@ Encore::TrackSlot **Encore::Track::GetSlotsForLane(uint8_t lane, bool forceMask)
         curIndex++;
     };
     if (engine->UsesNoteMasks() || forceMask) {
-        for (int i = 0; i < 5; i++) {
-            if (lane & RhythmEngine::PlasticFrets[i]) {
+        for (int i = 0; i < slots.size(); i++) {
+            if (lane & (1 << (i))) {
                 append_slot(i);
             }
         }
         if (lane == 0) {
-            append_slot(5);
+            append_slot(slots.size()-1);
         }
         slotBuffer[curIndex] = nullptr;
     } else {
@@ -1230,9 +1230,7 @@ void Encore::Track::HandleEvent(Event *event) {
     if (auto overhitEvent = event->GetTyped<OverhitEvent>()) {
         if (engine->UsesNoteMasks()) {
             for (auto &slot : slots) {
-                if (slot->index < engine->stats->HeldFrets.size() && engine
-                    ->stats->
-                    HeldFrets[slot->index]) {
+                if (engine->stats->IsFretHeld(slot->index)) {
                     slot->AnimateOverhit();
                 }
             }
@@ -1310,6 +1308,22 @@ void Encore::Track::Configure5Lane() {
     AddSlot(new GemTrackSlot(this, -1 * xMult, 1, SLOT_BLUE));
     AddSlot(new GemTrackSlot(this, -2 * xMult, 1, SLOT_ORANGE));
     AddSlot(new OpenTrackSlot(this, 0 * xMult, 5, 0.5, SLOT_OPEN));
+}
+
+void Encore::Track::Configure6Lane() {
+    NoteHeight = 5.0/3.0;
+    slots.clear();
+    float xMult = player.LeftyFlip ? -1 : 1;
+    AddSlot(new Gem6fTrackSlot(this, (5.0f/3.0f) * xMult, 5.0/3.0, SLOT_6F_BLACK));
+    AddSlot(new Gem6fTrackSlot(this, 0 * xMult, 5.0/3.0, SLOT_6F_BLACK));
+    AddSlot(new Gem6fTrackSlot(this, -(5.0f/3.0f) * xMult, 5.0/3.0, SLOT_6F_BLACK));
+    AddSlot(new Gem6fTrackSlot(this, (5.0f/3.0f) * xMult, 5.0/3.0, SLOT_6F_WHITE));
+    AddSlot(new Gem6fTrackSlot(this, 0 * xMult, 5.0/3.0, SLOT_6F_WHITE));
+    AddSlot(new Gem6fTrackSlot(this, -(5.0f/3.0f), 5.0/3.0, SLOT_6F_WHITE));
+    AddSlot(new OpenTrackSlot(this, 0 * xMult, 5, 0.5, SLOT_OPEN));
+    slots[0]->yPos = 0.5;
+    slots[1]->yPos = 0.5;
+    slots[2]->yPos = 0.5;
 }
 
 void Encore::Track::Configure5LaneKickOpen() {

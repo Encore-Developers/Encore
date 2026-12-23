@@ -197,6 +197,7 @@
 		"instrumentType": "Instrument Type: {}",
 		"types": {
 			"guitar": "Guitar",
+			"guitar_6f": "6-Fret Guitar",
 			"drums": "Drums",
 			"pad": "Pad",
 			"plastic": "Plastic"

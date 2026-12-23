@@ -32,34 +32,9 @@ bool OvershellKeyboardInputCallback(OvershellMenu *menu, SDL_KeyboardEvent* even
 }
 
 const std::unordered_map<std::string, ControllerBindingType> OvershellMenu::hardcodedControllerTypes = {
-    {"060074ae6f0e00004802000000010000", GUITAR} // RB4 Jaguar/Riffmaster
+    {"060074ae6f0e00004802000000010000", GUITAR}, // RB4 Jaguar/Riffmaster
+    {"0300b77bba1200004b07000013016800", GUITAR_6F} // PS3(?) GHL Guitar
 };
-
-void DetectControllerType(Player& player) {
-    auto type = SDL_GetJoystickType(SDL_GetJoystickFromID(player.joypadID));
-    char guidStr[33];
-    SDL_GUIDToString(SDL_GetJoystickGUIDForID(player.joypadID), guidStr, 33);
-    std::string guid = guidStr;
-    if (OvershellMenu::hardcodedControllerTypes.contains(guid)) {
-        player.bindingType = OvershellMenu::hardcodedControllerTypes.at(guid);
-        return;
-    }
-    switch (type) {
-    case SDL_JOYSTICK_TYPE_GUITAR:
-        player.bindingType = GUITAR;
-        if (player.joypadID > 0) {
-            if (SDL_GetJoystickVendorForID(player.joypadID) == 0x12ba && SDL_GetJoystickProductForID(player.joypadID) == 0x0100) {
-                player.bindingType = GUITAR_GHPS3;
-            }
-        }
-        break;
-    case SDL_JOYSTICK_TYPE_DRUM_KIT:
-        player.bindingType = DRUMS;
-        break;
-    default:
-        player.bindingType = PAD;
-    }
-}
 
 // required to be changed for more than 4 players
 OvershellInputState encOS::inputStates[] = {0, 1, 2, 3};
@@ -79,7 +54,7 @@ bool OvershellControllerInputCallback(OvershellMenu *menu, Encore::ControllerEve
         if (menu->OvershellState[i] == OS_CONTROLLER_ASSIGNMENT) {
             player->joypadID = event.slot;
             player->ActiveSlot = i;
-            DetectControllerType(*player);
+            player->bindingType = DetectControllerType(event.slot);
             menu->OvershellState[i] = OS_OPTIONS;
             return true;
         }
@@ -246,7 +221,7 @@ void OvershellMenu::DrawOvershell() {
                         if (ControllersToAssign[i] != 0) {
                             playerManager.GetActivePlayer(i).joypadID = ControllersToAssign[i];
 
-                            DetectControllerType(playerManager.GetActivePlayer(i));
+                            playerManager.GetActivePlayer(i).bindingType = DetectControllerType(ControllersToAssign[i]);
                             ControllersToAssign[i] = 0;
                         }
                         CancelButtonActivation = true;
@@ -396,6 +371,9 @@ void OvershellMenu::DrawOvershell() {
                 case GUITAR:
                 case GUITAR_GHPS3:
                     typeString = LOCALIZE("overshell.types.guitar");
+                    break;
+                case GUITAR_6F:
+                    typeString = LOCALIZE("overshell.types.guitar_6f");
                     break;
                 case DRUMS:
                     typeString = LOCALIZE("overshell.types.drums");
@@ -569,6 +547,10 @@ void OvershellMenu::DrawOvershell() {
                     playerManager.GetActivePlayer(i).bindingType = GUITAR_GHPS3;
                     }
                 }
+                OvershellState[i] = OS_OPTIONS;
+            }
+            if (OvershellButton(i, 3,LOCALISE("overshell.types.guitar_6f"))) {
+                playerManager.GetActivePlayer(i).bindingType = GUITAR_6F;
                 OvershellState[i] = OS_OPTIONS;
             }
             if (OvershellButton(i, 2,LOCALISE("overshell.types.drums"))) {
