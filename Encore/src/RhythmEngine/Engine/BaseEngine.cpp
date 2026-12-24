@@ -551,7 +551,7 @@ bool Encore::RhythmEngine::BaseEngine::InSustainEndLeniency(
     TimeSeconds time, Sustain &sustain
 ) {
     TimeSeconds susEnd = tempoMap->BeatToSeconds(sustain.end);
-    return time > susEnd - 0.050;
+    return time > susEnd - 0.150;
 
 }
 void Encore::RhythmEngine::BaseEngine::UpdateMultiplier(TimeSeconds time) {

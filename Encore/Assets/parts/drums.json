@@ -1,7 +1,7 @@
 {
 	"id": "drums",
 	"archetype": "pad",
-	"midiTrackNames": ["PAD DRUMS"],
+	"midiTrackNames": ["PAD DRUMS", "PART DRUMS GHL TOUCH"],
 	"iniDifficultyKey": "diff_drums_pad",
 	"maxMultiplier": 4,
 	"assignedStems": ["drums_1", "drums_2", "drums_3", "drums_4", "drums"],
