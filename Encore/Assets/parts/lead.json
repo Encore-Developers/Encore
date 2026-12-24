@@ -1,7 +1,7 @@
 {
 	"id": "lead",
 	"archetype": "pad",
-	"midiTrackNames": ["PAD GUITAR", "PART GUITAR GHL TOUCH"],
+	"midiTrackNames": ["PAD GUITAR"],
 	"iniDifficultyKey": "diff_guitar_pad",
 	"maxMultiplier": 4,
 	"assignedStems": ["guitar"],

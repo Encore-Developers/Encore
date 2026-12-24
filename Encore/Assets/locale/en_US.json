@@ -324,7 +324,13 @@
 		"classicLead": "Classic Lead",
 		"classicRhythm": "Classic Rhythm",
 		"classicKeys": "Classic Keys",
-		"classicVocals": "Classic Vocals"
+		"classicVocals": "Classic Vocals",
+		"lead6fret": "6-Fret Lead",
+		"bass6fret": "6-Fret Bass",
+		"rhythm6fret": "6-Fret Rhythm",
+		"keys6fret": "6-Fret Keys",
+		"touchLead": "Touch Lead",
+		"touchDrums": "Touch Drums"
 	},
 	"diff": {
 		"easy": "Easy",

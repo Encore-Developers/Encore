@@ -1,0 +1,11 @@
+{
+	"id": "touchDrums",
+	"archetype": "pad",
+	"midiTrackNames": ["PART DRUMS GHL TOUCH"],
+	"iniDifficultyKey": "diff_touchdrums",
+	"maxMultiplier": 4,
+	"assignedStems": ["drums_1", "drums_2", "drums_3", "drums_4", "drums"],
+	"icon": "drums",
+	"presenceIconName": "pad_drums",
+	"sortOrder": 120
+}
