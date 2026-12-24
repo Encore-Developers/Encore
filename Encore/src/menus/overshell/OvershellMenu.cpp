@@ -537,9 +537,9 @@ void OvershellMenu::DrawOvershell() {
                 headerUsernameColor,
                 true
             );
-            input.SetLength(4);
+            input.SetLength(5);
 
-            if (OvershellButton(i, 3,LOCALISE("overshell.types.guitar"))) {
+            if (OvershellButton(i, 4,LOCALISE("overshell.types.guitar"))) {
                 playerManager.GetActivePlayer(i).bindingType = GUITAR;
                 Uint32 joyId = playerManager.GetActivePlayer(i).joypadID;
                 if (joyId > 0) {
