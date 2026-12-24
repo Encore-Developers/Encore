@@ -18,6 +18,13 @@ std::mutex VideoPlayer::cleanupTasksMutex;
 
 ThreadPool VideoPlayer::uploadWorkers = {4, "VideoPlayer scale+upload worker"};
 
+std::string av_errstr(int errnum)
+{
+    char buf[AV_ERROR_MAX_STRING_SIZE];
+    av_make_error_string(buf, sizeof(buf), errnum);
+    return std::string(buf);
+}
+
 void VideoPlayer::OpenFile() {
     ZoneScoped;
 #ifndef NO_VIDEO
@@ -39,12 +46,12 @@ bool VideoPlayer::OpenFormat() {
     }
     auto result = avformat_open_input(&fmtCtx, reinterpret_cast<const char *>(videoPath.generic_u8string().c_str()), nullptr, nullptr);
     if (result != 0) {
-        Encore::Log::Error("Failed to open video file: {}", result);
+        Encore::Log::Error("Failed to open video file: {}", av_errstr(result));
         return false;
     }
     auto streamnum = av_find_best_stream(fmtCtx, AVMEDIA_TYPE_VIDEO, -1, -1, &codec, 0);
     if (streamnum < 0) {
-        Encore::Log::Error("Failed to open decoder for video file: {}", streamnum);
+        Encore::Log::Error("Failed to open decoder for video file: {}", av_errstr(streamnum));
         return false;
     }
     streamIndex = streamnum;
@@ -234,7 +241,7 @@ void VideoPlayer::ReadAndDecodeFrame() {
                             continue;
                         }
                     }
-                    Encore::Log::Error("Failed to read packet: {}", (result));
+                    Encore::Log::Error("Failed to read packet: {}", av_errstr(result));
                     av_packet_free(&packet);
                     return;
                 }
@@ -246,7 +253,7 @@ void VideoPlayer::ReadAndDecodeFrame() {
                 // TODO EOF handling
                 auto sendResult = avcodec_send_packet(codecCtx, packet);
                 if (sendResult < 0) {
-                    Encore::Log::Error("Failed to send packet: {}", sendResult);
+                    Encore::Log::Error("Failed to send packet: {}", av_errstr(sendResult));
                     av_packet_free(&packet);
                     return;
                 }
@@ -255,7 +262,7 @@ void VideoPlayer::ReadAndDecodeFrame() {
                     ZoneScopedN("Receive Frame")
                     recvResult = avcodec_receive_frame_flags(codecCtx, frame, AV_CODEC_RECEIVE_FRAME_FLAG_SYNCHRONOUS);
                     if (recvResult < 0) {
-                        Encore::Log::Error("Failed to receive frame: {}", av_err2str(recvResult));
+                        Encore::Log::Error("Failed to receive frame: {}", av_errstr(recvResult));
                         if (recvResult == -11) {
                             ReadAndDecodeFrame();
                             return;
