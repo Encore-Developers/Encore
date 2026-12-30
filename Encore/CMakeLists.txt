@@ -65,6 +65,8 @@ elseif(NOT APPLE)
   find_library(AVFORMAT_LIBRARY avformat)
   find_library(AVUTIL_LIBRARY avutil)
   find_library(SWSCALE_LIBRARY swscale)
+  # We don't use this directly but one of the other avcodec libs needs it at runtime
+  find_library(SWRESAMPLE_LIBRARY swresample)
 else()
   # Requires the ffmpeg package from Homebrew.
   execute_process(
@@ -210,10 +212,25 @@ if(UNIX AND NOT APPLE)
     endif()
     message("Using x86_64")
   endif()
-  file(COPY ${AVCODEC_LIBRARY} FOLLOW_SYMLINK_CHAIN DESTINATION ${CMAKE_BINARY_DIR}/Encore)
-  file(COPY ${AVFORMAT_LIBRARY} FOLLOW_SYMLINK_CHAIN DESTINATION ${CMAKE_BINARY_DIR}/Encore)
-  file(COPY ${AVUTIL_LIBRARY} FOLLOW_SYMLINK_CHAIN DESTINATION ${CMAKE_BINARY_DIR}/Encore)
-  file(COPY ${SWSCALE_LIBRARY} FOLLOW_SYMLINK_CHAIN DESTINATION ${CMAKE_BINARY_DIR}/Encore)
+  # The exec links with the soname and not the gibberish fully versioned bullshit filename so copy the files as the soname
+  foreach(_ffmpeg_lib IN ITEMS ${AVCODEC_LIBRARY} ${AVFORMAT_LIBRARY} ${AVUTIL_LIBRARY} ${SWSCALE_LIBRARY} ${SWRESAMPLE_LIBRARY})
+    if(NOT _ffmpeg_lib)
+      continue()
+    endif()
+    get_filename_component(_ffmpeg_real "${_ffmpeg_lib}" REALPATH)
+    get_filename_component(_ffmpeg_name "${_ffmpeg_real}" NAME)
+    execute_process(
+            COMMAND readelf -d "${_ffmpeg_real}"
+            OUTPUT_VARIABLE _ffmpeg_elf
+            ERROR_QUIET)
+    if(_ffmpeg_elf MATCHES "SONAME.*\\[([^]]+)\\]")
+      set(_ffmpeg_soname "${CMAKE_MATCH_1}")
+    else()
+      message(WARNING "Could not determine SONAME of ${_ffmpeg_real}; bundling it as ${_ffmpeg_name}")
+      set(_ffmpeg_soname "${_ffmpeg_name}")
+    endif()
+    file(COPY_FILE "${_ffmpeg_real}" "${CMAKE_BINARY_DIR}/Encore/${_ffmpeg_soname}")
+  endforeach()
   set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,-rpath='$ORIGIN'")
 endif()
 if(APPLE)
