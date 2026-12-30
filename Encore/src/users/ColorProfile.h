@@ -41,6 +41,9 @@ namespace Encore {
         SLOT_CRASH,
         SLOT_FRAME,
         SLOT_FRAME_OVERDRIVE,
+        SLOT_6F_BLACK,
+        SLOT_6F_WHITE,
+        SLOT_6F_HOPO,
         SLOT_MAX
     };
 
@@ -60,8 +63,11 @@ namespace Encore {
             YELLOW, // HIHAT
             BLUE, // RIDE
             GREEN, // CRASH
-            WHITE,
-            GOLD
+            WHITE, // FRAME
+            GOLD, // FRAME_OVERDRIVE
+            Color(30, 30, 30, 255), // 6F_BLACK
+            WHITE, // 6F_WHITE
+            SKYBLUE // 6F_HOPO
         };
         bool builtin = false;
         NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(

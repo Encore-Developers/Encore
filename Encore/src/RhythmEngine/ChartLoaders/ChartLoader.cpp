@@ -148,6 +148,10 @@ ChartLoader::CreateEngine(Player *player) {
         engine = std::make_shared<GuitarEngine>(chart, player);
         break;
     }
+    case ArchetypeGuitar6f: {
+        engine = std::make_shared<GuitarEngine>(chart, player);
+        break;
+    }
     }
     engine->stats->ep.mult.max = part->maxMultiplier;
     for (int i = 0; i < engine->chart->Lanes.size(); i++) {

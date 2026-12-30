@@ -23,7 +23,7 @@ void Encore::RhythmEngine::PadEngine::RunHitStateCheck(ControllerEvent &event) {
 
     bool press = event.action == Action::PRESS;
     if (event.channel < InputChannel::LANE_6) {
-        stats->HeldFrets.at(ICInt(event.channel)) = press;
+        stats->SetFretHeld(ICInt(event.channel), press);
     }
 
 

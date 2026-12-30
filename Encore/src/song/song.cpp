@@ -73,6 +73,7 @@ void Song::PullInfoFromINI(INIReader &ini) {
     previewStartTime = ini.GetInteger("song", "preview_start_time", 0);
 
     videoStartTime = ini.GetInteger("song", "video_start_time", 0) / 1000.0f;
+    delay = ini.GetInteger("song", "delay", 0) / 1000.0f;
 
     for (auto& part : RhythmEngine::SongPart::LoadedParts | std::views::values) {
         if (ini.HasValue("song", part.iniDifficultyKey)) {

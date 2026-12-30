@@ -1,0 +1,12 @@
+{
+	"id": "lead6fret",
+	"archetype": "guitar_6f",
+	"midiTrackNames": ["PART GUITAR GHL"],
+	"dotChartSectionNames": ["GHLGuitar"],
+	"iniDifficultyKey": "diff_guitarghl",
+	"maxMultiplier": 4,
+	"assignedStems": ["guitar"],
+	"icon": "lead",
+	"presenceIconName": "classic_guitar",
+	"sortOrder": 0
+}

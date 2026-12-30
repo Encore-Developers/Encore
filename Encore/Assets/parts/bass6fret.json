@@ -1,0 +1,13 @@
+{
+	"id": "bass6fret",
+	"archetype": "guitar_6f",
+	"midiTrackNames": ["PART BASS GHL"],
+	"dotChartSectionNames": ["GHLBass"],
+	"iniDifficultyKey": "diff_bassghl",
+	"maxMultiplier": 6,
+	"flags": ["bass"],
+	"assignedStems": ["bass", "rhythm"],
+	"icon": "bass",
+	"presenceIconName": "classic_bass",
+	"sortOrder": 10
+}

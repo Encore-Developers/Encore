@@ -1,0 +1,11 @@
+{
+	"id": "touchLead",
+	"archetype": "pad",
+	"midiTrackNames": ["PART GUITAR GHL TOUCH"],
+	"iniDifficultyKey": "diff_touchguitar",
+	"maxMultiplier": 4,
+	"assignedStems": ["guitar"],
+	"icon": "lead",
+	"presenceIconName": "pad_guitar",
+	"sortOrder": 100
+}

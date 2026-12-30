@@ -497,6 +497,8 @@ public:
     NEWTEXASSET(openHopoNoteTex, "gameplay/track/notes/open hopo/diffuse.png");
     NEWTEXASSET(cymbalNoteTex, "gameplay/track/notes/cymbal/diffuse.png");
     NEWTEXASSET(liftNoteTex, "gameplay/track/notes/lift/diffuse.png");
+    NEWTEXASSET(normal6fNoteTex, "gameplay/track/notes/6f/normal/diffuse.png");
+    NEWTEXASSET(hopo6fNoteTex, "gameplay/track/notes/6f/hopo/diffuse.png");
 
     NEWTEXASSET(regularMaskTex, "gameplay/track/notes/normal/color_mask.png");
     NEWTEXASSET(hopoMaskTex, "gameplay/track/notes/hopo/color_mask.png");
@@ -504,6 +506,8 @@ public:
     NEWTEXASSET(openMaskTex, "gameplay/track/notes/open/color_mask.png");
     NEWTEXASSET(cymbalMaskTex, "gameplay/track/notes/cymbal/color_mask.png");
     NEWTEXASSET(liftMaskTex, "gameplay/track/notes/lift/color_mask.png");
+    NEWTEXASSET(normal6fMaskTex, "gameplay/track/notes/6f/normal/color_mask.png");
+    NEWTEXASSET(hopo6fMaskTex, "gameplay/track/notes/6f/hopo/color_mask.png");
 
 
     NEWLEGACYMODELASSET(regularNote,
@@ -597,6 +601,60 @@ public:
                         liftMaskTex;
                         });
 
+    NEWLEGACYMODELASSET(normal6fUpNote,
+                        "gameplay/track/notes/6f/normal/up.obj",
+                        [this](Model* model) {
+                        SetTextureWrap(liftNoteTex, TEXTURE_WRAP_CLAMP);
+                        SetTextureWrap(liftNoteTex, TEXTURE_WRAP_CLAMP);
+                        model->materials[0].maps[0].texture = normal6fNoteTex;
+                        // const Texture2D mask = hopoMaskTex.Fetch();
+
+                        model->materials[0].shader = noteShader;
+                        model->materials[0].maps[MATERIAL_MAP_EMISSION].texture =
+                        normal6fMaskTex;
+                        });
+
+    NEWLEGACYMODELASSET(normal6fDownNote,
+                        "gameplay/track/notes/6f/normal/down.obj",
+                        [this](Model* model) {
+                        SetTextureWrap(liftNoteTex, TEXTURE_WRAP_CLAMP);
+                        SetTextureWrap(liftNoteTex, TEXTURE_WRAP_CLAMP);
+                        model->materials[0].maps[0].texture = normal6fNoteTex;
+                        // const Texture2D mask = hopoMaskTex.Fetch();
+
+                        model->materials[0].shader = noteShader;
+                        model->materials[0].maps[MATERIAL_MAP_EMISSION].texture =
+                        normal6fMaskTex;
+                        });
+
+    NEWLEGACYMODELASSET(hopo6fUpNote,
+                        "gameplay/track/notes/6f/hopo/up.obj",
+                        [this](Model* model) {
+                        SetTextureWrap(liftNoteTex, TEXTURE_WRAP_CLAMP);
+                        SetTextureWrap(liftNoteTex, TEXTURE_WRAP_CLAMP);
+                        model->materials[0].maps[0].texture = hopo6fNoteTex;
+                        // const Texture2D mask = hopoMaskTex.Fetch();
+
+                        model->materials[0].shader = noteShader;
+                        model->materials[0].maps[MATERIAL_MAP_EMISSION].texture =
+                        hopo6fMaskTex;
+                        });
+
+    NEWLEGACYMODELASSET(hopo6fDownNote,
+                        "gameplay/track/notes/6f/hopo/down.obj",
+                        [this](Model* model) {
+                        SetTextureWrap(liftNoteTex, TEXTURE_WRAP_CLAMP);
+                        SetTextureWrap(liftNoteTex, TEXTURE_WRAP_CLAMP);
+                        model->materials[0].maps[0].texture = hopo6fNoteTex;
+                        // const Texture2D mask = hopoMaskTex.Fetch();
+
+                        model->materials[0].shader = noteShader;
+                        model->materials[0].maps[MATERIAL_MAP_EMISSION].texture =
+                        hopo6fMaskTex;
+                        });
+
+
+
 
     NEWTEXASSET(pacerBladeTex, "gameplay/track/pacer/blade.png");
     NEWLEGACYMODELASSET(pacerBlade,
@@ -617,6 +675,10 @@ public:
     NEWTEXASSET(smasherFrameTex, "gameplay/track/smashers/normal/frame.png");
     NEWTEXASSET(kickFrameTex, "gameplay/track/smashers/kick/frame.png");
     NEWTEXASSET(trackRailsTex, "gameplay/track/surface/rails.png");
+    NEWTEXASSET(smasher6fTex, "gameplay/track/smashers/6f/diffuse.png");
+
+    NEWTEXASSET(smasher6fHighlightTex, "gameplay/track/smashers/6f/highlight.png");
+    NEWTEXASSET(smasher6fApproachTex, "gameplay/track/smashers/6f/approach.png");
 
     NEWLEGACYMODELASSET(smasherPiston,
                         "gameplay/track/smashers/normal/piston.obj",
@@ -632,6 +694,14 @@ public:
                         [this](Model* model) {
                         SetTextureWrap(smasherFrameTex, TEXTURE_WRAP_CLAMP);
                         model->materials[0].maps[0].texture = smasherFrameTex;
+                        model->materials[0].shader = trackCurveShader;
+                        });
+
+    NEWLEGACYMODELASSET(smasher6f,
+                        "gameplay/track/smashers/6f/smasher.obj",
+                        [this](Model* model) {
+                        SetTextureWrap(smasherFrameTex, TEXTURE_WRAP_CLAMP);
+                        model->materials[0].maps[0].texture = smasher6fTex;
                         model->materials[0].shader = trackCurveShader;
                         });
 

@@ -12,7 +12,7 @@
 
 void Encore::GemTrackSlot::DrawNote(RhythmEngine::NoteEvent *note, bool missed) {
     auto pos = track->GetNotePos3D(note->start.sec);
-    Vector3 position = { xPos, 0.0, pos };
+    Vector3 position = { xPos, yPos, pos };
 
     // this is kinda nasty, just wanted a quick Thing
     Color color = track->player.QueryColorProfile(colorSlot, track->ColorProfileType);
@@ -61,6 +61,7 @@ void Encore::GemTrackSlot::DrawNote(RhythmEngine::NoteEvent *note, bool missed) 
                         WHITE);
             break;
         case RhythmEngine::ArchetypeGuitar:
+        case RhythmEngine::ArchetypeGuitar6f:
             DrawModelEx(ASSET(hopoNote),
                         position,
                         { 0 },

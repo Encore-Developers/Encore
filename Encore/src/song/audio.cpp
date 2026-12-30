@@ -249,6 +249,12 @@ Encore::AudioManager::GetAudioStreamByInstrument(Encore::RhythmEngine::SongPart*
 void Encore::AudioManager::AssignStreamInstruments(
     std::vector<RhythmEngine::SongPart *> &activeInstruments
 ) {
+    if (loadedStreams.size() <= 1) {
+        for (auto& stream : loadedStreams) {
+            stream.instrument = nullptr;
+        }
+        return;
+    }
     std::unordered_map<std::string, int> priorities;
     for (auto& stream : loadedStreams) {
         for (auto inst : activeInstruments) {

@@ -10,7 +10,7 @@
 #include <queue>
 
 namespace Encore::RhythmEngine {
-    class MidiGuitarLoader final : public BaseLoader {
+    class MidiGuitarLoader : public BaseLoader {
         // start, end
         std::pair<int, int>HopoFlags[4] { {66, 65}, {78, 77}, {90, 89}, {102, 101} };
 
@@ -29,10 +29,16 @@ namespace Encore::RhythmEngine {
         void CreateNote(const smf::MidiEvent &event);
         NoteEvent::NoteType GetNoteType(const smf::MidiEvent &event) override;
 
+        virtual uint8_t LaneToMask(int lane);
+
         void GetChartEvents(smf::MidiEventList &track) override;
         void GetNoteModifiers(smf::MidiEventList &track) override;
         void GetNotes(smf::MidiEventList &track) override;
     public:
+        [[nodiscard]] int GetEventLane(int diff, const smf::MidiEvent &event) override {
+            return event[1] - GuitarMinMaxDiff[diff].first;
+        }
+
         MidiGuitarLoader(ChartLoadContext ctx, int thresh_, smf::MidiFile* midiFile_)
             : BaseLoader(ctx, thresh_, midiFile_)  {
             chart.Lanes.resize(1);

@@ -1327,6 +1327,9 @@ void Encore::Track::DrawTrackDebugWindow() {
             if (Button("Configure 5 Lane")) {
                 Configure5Lane();
             }
+            if (Button("Configure 6 Lane")) {
+                Configure6Lane();
+            }
             if (Button("Configure 5 Lane (Gem Open)")) {
                 Configure5LaneGemOpen();
             }

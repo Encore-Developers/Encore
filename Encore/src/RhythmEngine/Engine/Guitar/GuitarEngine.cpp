@@ -15,7 +15,7 @@ bool Encore::RhythmEngine::GuitarEngine::MaskMatch(const NoteEvent *itr, const u
     uint8_t maxMask = note << 1;
     if (std::has_single_bit(note))
         return (mask < maxMask) && (mask >= note);
-    if (itr->type == 2) {
+    if (itr->type != 0) { // TODO: make hopo/tap chords anchor correctly
         if ((mask & ~note) < note) {
             return (mask & note) == note;
         }
@@ -77,32 +77,31 @@ void Encore::RhythmEngine::GuitarEngine::RunHitStateCheck(ControllerEvent &event
 ) {
     bool press = event.action == Action::PRESS;
     bool release = event.action == Action::RELEASE;
-    if (event.channel < InputChannel::LANE_6) {
-        stats->HeldFrets.at(ICInt(event.channel)) = press;
+    if (event.channel <= InputChannel::LANE_6) {
+        stats->SetFretHeld(ICInt(event.channel), press);
     }
     if (chart->CurrentNoteIterators.at(0) == chart->Lanes.at(0).end())
         return;
     NoteEvent *CurrentNote = &*chart->CurrentNoteIterators.at(0);
 
-    uint8_t pMask = stats->HeldFretsArrayToMask();
     for (auto &sustain : ActiveSustains) {
         if (sustain.note->end > CurrentNote->start) {
             sustain.extSus = true;
         }
 
         // if extsus and specific lane released, release sustain
-        if (((pMask & sustain.note->lane) != sustain.note->lane) && sustain.extSus && !InSustainEndLeniency(EngineTime, sustain)) {
+        if (((stats->HeldFrets & sustain.note->lane) != sustain.note->lane) && sustain.extSus && !InSustainEndLeniency(EngineTime, sustain)) {
             DropSustain(EngineTime, sustain);
         }
 
         // extra mask bullshit
         if (sustain.extSus) {
-            pMask &= ~sustain.note->lane;
+            stats->HeldFrets &= ~sustain.note->lane;
         }
     }
 
     for (auto &sustain : ActiveSustains) {
-        if (!MaskMatch(sustain.note, pMask) && !sustain.extSus && !InSustainEndLeniency(EngineTime, sustain)) {
+        if (!MaskMatch(sustain.note, stats->HeldFrets) && !sustain.extSus && !InSustainEndLeniency(EngineTime, sustain)) {
             DropSustain(EngineTime, sustain);
             break;
         }
@@ -126,14 +125,14 @@ void Encore::RhythmEngine::GuitarEngine::RunHitStateCheck(ControllerEvent &event
             return;
         }
         // if frets match, continue and try to hit
-        if (!MaskMatch(CurrentNote, pMask)) {
+        if (!MaskMatch(CurrentNote, stats->HeldFrets)) {
             Timers["FAS"].ActivateTimer(EngineTime);
             Log::Trace("FAS Enabled");
             return;
         }
     }
     if (early) return;
-    if (!MaskMatch(CurrentNote, pMask)) return;
+    if (!MaskMatch(CurrentNote, stats->HeldFrets)) return;
     // if FAS is active, or if there was a strum
     // really couldve just put it up there LMFAO
     bool strum = Timers["FAS"].CanBeUsedUp(EngineTime) || StrumInput;

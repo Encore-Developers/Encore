@@ -105,13 +105,19 @@ Encore::RhythmEngine::MidiGuitarLoader::GetNoteType(const smf::MidiEvent &event)
         // GOD FUCKING DAMN
         // ALSO THAT IF STATEMENT IS FUCKING UTTERLY USELESS
         // oh my god i might DIE what the FUCK
-        if (note.lane != PlasticFrets[GetEventLane(ctx.diff, event)]) {
-            if (note.start.tick + Threshold >= event.tick && !(PlasticFrets[GetEventLane(ctx.diff, event)] & note.lane)) {
+        if (note.lane != LaneToMask(GetEventLane(ctx.diff, event))) {
+            if (note.start.tick + Threshold >= event.tick && !(LaneToMask(GetEventLane(ctx.diff, event)) & note.lane)) {
                 return NoteEvent::HOPO;
             }
         }
     }
     return NoteEvent::NORMAL;
+}
+uint8_t Encore::RhythmEngine::MidiGuitarLoader::LaneToMask(int lane) {
+    if (lane == 0) {
+        return 0;
+    }
+    return 1 << (lane-1);
 }
 void Encore::RhythmEngine::MidiGuitarLoader::CheckEvents(const smf::MidiEvent &event) {
     ITERATE_EVENT_BY_NOTE(solos, CurrentSolo, event)
@@ -143,8 +149,7 @@ void Encore::RhythmEngine::MidiGuitarLoader::GetChartEvents(smf::MidiEventList &
 void Encore::RhythmEngine::MidiGuitarLoader::CreateNote(const smf::MidiEvent &event) {
     Event pNote {event.seconds, event.tick, event.getLinkedEvent()->seconds, event.getLinkedEvent()->tick};
 
-    uint8_t lane = PlasticFrets[GetEventLane(ctx.diff, event)];
-    if (event[1] == GuitarMinMaxDiff[ctx.diff].first) lane = 0;
+    uint8_t lane = LaneToMask(GetEventLane(ctx.diff, event));
 
     if (pNote.tickLen() < Resolution * 0.3541) {
         pNote.end.tick = 0;
@@ -189,10 +194,10 @@ void Encore::RhythmEngine::MidiGuitarLoader::CreateNote(const smf::MidiEvent &ev
         if (event.tick >= chart.trills[CurrentTrill].start.tick) {
             if (chart.trills[CurrentTrill].lane1 == 255) {
                 chart.trills[CurrentTrill].lane1 =
-                    PlasticFrets[GetEventLane(ctx.diff, event)];
+                    LaneToMask(GetEventLane(ctx.diff, event));
             } else if (chart.trills[CurrentTrill].lane2 == 255) {
                 chart.trills[CurrentTrill].lane2 =
-                    PlasticFrets[GetEventLane(ctx.diff, event)];
+                    LaneToMask(GetEventLane(ctx.diff, event));
             }
         }
     }
@@ -236,7 +241,7 @@ void Encore::RhythmEngine::MidiGuitarLoader::GetNotes(smf::MidiEventList &track)
             }
             auto& note = chart[0].back();
             if (note.start.tick == event.tick) {
-                note.lane += PlasticFrets[GetEventLane(ctx.diff, event)];
+                note.lane |= LaneToMask(GetEventLane(ctx.diff, event));
                 Event pNote {event.seconds, event.tick, event.getLinkedEvent()->seconds, event.getLinkedEvent()->tick};
 
                 if (pNote.tickLen() < Resolution * 0.3541) {
