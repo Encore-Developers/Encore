@@ -60,6 +60,7 @@ if (WIN32)
   find_library(AVFORMAT_LIBRARY avformat PATHS "${ffmpeg_SOURCE_DIR}/lib")
   find_library(AVUTIL_LIBRARY avutil PATHS "${ffmpeg_SOURCE_DIR}/lib")
   find_library(SWSCALE_LIBRARY swscale PATHS "${ffmpeg_SOURCE_DIR}/lib")
+  find_library(SWRESAMPLE_LIBRARY swresample PATHS "${ffmpeg_SOURCE_DIR}/lib")
 elseif(NOT APPLE)
   find_library(AVCODEC_LIBRARY avcodec)
   find_library(AVFORMAT_LIBRARY avformat)
@@ -79,6 +80,7 @@ else()
   find_library(AVFORMAT_LIBRARY avformat PATHS "${FFMPEG_MACOS_BINARY_PATH}/../lib")
   find_library(AVUTIL_LIBRARY avutil PATHS "${FFMPEG_MACOS_BINARY_PATH}/../lib")
   find_library(SWSCALE_LIBRARY swscale PATHS "${FFMPEG_MACOS_BINARY_PATH}/../lib")
+  find_library(SWSCALE_LIBRARY swresample PATHS "${FFMPEG_MACOS_BINARY_PATH}/../lib")
 
 endif()
 
@@ -313,5 +315,5 @@ set_property(TARGET Encore PROPERTY CXX_STANDARD 20)
 
 
 #target_include_directories(SDL3-static PUBLIC "include/gameinput")
-target_link_libraries(Encore raylib nlohmann_json::nlohmann_json SQLiteCpp sqlite3 ${BASS} ${BASSOPUS} ${BASSFX} ${DISCORD_GAME_SDK} ${STEAMAPI} SDL3::SDL3 Tracy::TracyClient ${AVCODEC_LIBRARY} ${AVFORMAT_LIBRARY} ${AVUTIL_LIBRARY} ${SWSCALE_LIBRARY})
+target_link_libraries(Encore raylib nlohmann_json::nlohmann_json SQLiteCpp sqlite3 ${BASS} ${BASSOPUS} ${BASSFX} ${DISCORD_GAME_SDK} ${STEAMAPI} SDL3::SDL3 Tracy::TracyClient ${AVCODEC_LIBRARY} ${AVFORMAT_LIBRARY} ${AVUTIL_LIBRARY} ${SWSCALE_LIBRARY} ${SWRESAMPLE_LIBRARY})
 
