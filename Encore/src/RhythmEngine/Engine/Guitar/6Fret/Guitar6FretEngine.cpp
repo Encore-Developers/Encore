@@ -1,5 +1,8 @@
 #include "Guitar6FretEngine.h"
 
+// BIG TODO: this is literally just the 5 fret mask match, which is not correct for 6 fret at all but at least makes it
+// playable.
+
 bool Encore::RhythmEngine::Guitar6FretEngine::MaskMatch(const NoteEvent *itr, const uint8_t mask) const {
     uint8_t note = itr->lane;
     uint8_t maxMask = note << 1;
