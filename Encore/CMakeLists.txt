@@ -175,6 +175,15 @@ if(WIN32)
   target_compile_definitions(${PROJECT_NAME} PRIVATE
           "-DGLFW_EXPOSE_NATIVE_WIN32")
 endif()
+
+if(MINGW)
+  set(MINGW_RUNTIME_DIR "${CMAKE_FIND_ROOT_PATH}/bin"
+      CACHE PATH "Directory containing the MinGW runtime DLLs")
+  foreach(_mingw_runtime_dll IN ITEMS libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll)
+    file(COPY "${MINGW_RUNTIME_DIR}/${_mingw_runtime_dll}" DESTINATION ${CMAKE_BINARY_DIR}/Encore)
+  endforeach()
+endif()
+
 if(UNIX AND NOT APPLE)
   if(${CMAKE_SYSTEM_PROCESSOR} MATCHES "aarch64")
     find_library(BASS NAMES bass PATHS "lib/bass/linux/aarch64")
